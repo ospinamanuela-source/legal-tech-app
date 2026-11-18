@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unless You Do</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Layout: a color-field hero that changes with each "Who…?" prompt, then one focused card per step,
+     ending in a "what happens by default" report, a right-sized plan and a will draft. */
+  --ink:#16182e;
+  --paper:#f4f4f8;
+  --card:#ffffff;
+  --muted:#5a5d77;
+  --line:#e0e0ea;
+  --accent:#3646e8;
+  --bad:#c93a31;   --bad-bg:#fde8e6;
+  --warn:#9a6300;  --warn-bg:#fdf0d5;
+  --good:#15784f;  --good-bg:#ddf3e8;
+  --font-display:"Bricolage Grotesque","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --font-body:"Figtree","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --font-doc:Georgia,"Times New Roman",serif;
+  --slide-bg:#cfe4ff;
+  --slide-fg:#17245e;
+  color-scheme: light;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--font-body);font-size:17px;line-height:1.55;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--font-display);letter-spacing:-0.02em;text-wrap:balance;line-height:1.08}
+a{color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+[hidden]{display:none !important}
+
+/* Top bar */
+.topbar{position:sticky;top:0;z-index:10;background:var(--paper);border-bottom:1px solid var(--line)}
+.topbar-inner{max-width:1120px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{font-family:var(--font-display);font-weight:800;font-size:21px;letter-spacing:-0.03em;color:var(--ink);text-decoration:none}
+.brand small{font-family:var(--font-body);font-weight:600;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-left:8px}
+.nav{display:flex;gap:4px;flex-wrap:wrap}
+.nav a{font-size:14px;font-weight:600;padding:6px 12px;border-radius:999px;color:var(--muted);text-decoration:none}
+.nav a:hover{color:var(--ink)}
+.nav a[aria-current="page"]{background:var(--ink);color:#fff}
+
+/* Buttons */
+.btn{font:inherit;font-weight:700;font-size:17px;border-radius:999px;padding:13px 24px;border:2px solid transparent;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px;line-height:1.2}
+.btn-solid{background:var(--accent);color:#fff}
+.btn-solid:hover{filter:brightness(1.08)}
+.btn-solid:disabled{opacity:.35;cursor:not-allowed;filter:none}
+.btn-line{background:var(--card);border-color:var(--line);color:var(--ink)}
+.btn-line:hover{border-color:var(--ink)}
+.btn-small{font-size:14px;padding:8px 14px}
+.arrow{font-family:var(--font-display)}
+
+/* Hero */
+.hero{background:var(--slide-bg);color:var(--slide-fg);transition:background-color .6s ease,color .6s ease}
+.hero-inner{max-width:1120px;margin:0 auto;padding:52px 20px 36px;display:grid;grid-template-columns:1.35fr 1fr;gap:28px;align-items:center}
+.kicker{font-weight:700;font-size:15px;letter-spacing:.05em;text-transform:uppercase;margin:0 0 18px;opacity:.85}
+.who{font-weight:800;font-size:clamp(44px,6.6vw,88px);line-height:.98;letter-spacing:-0.035em;margin:0}
+.who-word{display:block}
+.who-rest{display:block;min-height:2.94em;transition:opacity .26s ease,transform .26s ease}
+.who-rest.out,.hero-art.out{opacity:0;transform:translateY(10px)}
+.final-line{font-family:var(--font-display);font-weight:600;font-size:clamp(22px,2.4vw,30px);line-height:1.2;margin:4px 0 0;letter-spacing:-0.01em}
+.hero-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+.hero .btn-solid{background:var(--slide-fg);color:var(--slide-bg);transition:background-color .6s ease,color .6s ease}
+.hero .btn-line{background:transparent;border-color:currentColor;color:inherit}
+.rotor{display:flex;align-items:center;gap:14px;margin-top:26px;flex-wrap:wrap}
+.rotor-pause{font:inherit;font-size:14px;font-weight:700;background:transparent;color:inherit;border:1.5px solid currentColor;border-radius:999px;padding:5px 12px;cursor:pointer}
+.dots{display:flex;gap:8px}
+.dots button{width:12px;height:12px;border-radius:50%;border:2px solid currentColor;background:transparent;padding:0;cursor:pointer;opacity:.7}
+.dots button[aria-current="true"]{background:currentColor;opacity:1}
+.hero-art{display:flex;justify-content:center;transition:opacity .26s ease,transform .26s ease}
+.hero-art svg{width:100%;max-width:340px;height:auto}
+
+.how{max-width:1120px;margin:0 auto;padding:36px 20px 8px;display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.how div{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px 22px}
+.how b{display:block;font-family:var(--font-display);font-size:22px;letter-spacing:-0.02em;margin-bottom:4px}
+.how .n{font-family:var(--font-display);font-weight:800;color:var(--accent);font-size:15px}
+.how p{margin:0;color:var(--muted);font-size:15.5px}
+
+/* Generic layout */
+.view{padding-bottom:40px}
+.wrap{max-width:1120px;margin:0 auto;padding:32px 20px}
+.narrow{max-width:700px}
+.eyebrow{font-weight:700;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+.lede{color:var(--muted);margin:6px 0 0;max-width:62ch}
+
+/* Questions */
+.progress{height:6px;background:var(--line);border-radius:99px;overflow:hidden}
+.progress-bar{height:100%;width:0;background:var(--accent);transition:width .3s ease}
+.step-count{font-size:14px;font-weight:600;color:var(--muted);margin:10px 0 16px}
+.qcard{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:30px;box-shadow:0 18px 40px -28px rgba(22,24,46,.35)}
+.qcard h2{font-size:clamp(28px,3.6vw,36px);margin:0}
+fieldset{border:0;padding:0;margin:22px 0 0;min-width:0}
+legend{font-weight:700;margin-bottom:10px;padding:0}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{position:relative}
+.chip input{position:absolute;opacity:0;width:1px;height:1px}
+.chip span{display:inline-block;padding:10px 16px;border:1.5px solid var(--line);border-radius:999px;background:var(--card);cursor:pointer;font-weight:500;transition:background-color .15s,border-color .15s}
+.chip span:hover{border-color:var(--ink)}
+.chip input:checked + span{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chip input:focus-visible + span{outline:3px solid var(--accent);outline-offset:2px}
+.field{margin-top:18px}
+.field label{display:block;font-weight:700;margin-bottom:6px}
+.field .hint{font-weight:500;color:var(--muted)}
+input[type="text"],textarea{width:100%;font:inherit;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+input[type="text"]:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(54,70,232,.18)}
+textarea{min-height:92px;resize:vertical}
+.qnav{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:30px;flex-wrap:wrap}
+.need{font-size:14px;color:var(--muted)}
+.items3{display:grid;gap:10px}
+
+/* Defaults */
+.summary{display:grid;grid-template-columns:auto 1fr;gap:24px;align-items:center;background:var(--ink);color:#fff;border-radius:26px;padding:30px 32px}
+.summary .big{font-family:var(--font-display);font-weight:800;font-size:clamp(72px,10vw,120px);line-height:.85;letter-spacing:-0.05em}
+.summary h2{font-size:clamp(26px,3.2vw,38px);margin:0 0 8px}
+.summary p{margin:0;color:#c9cbe4;max-width:60ch}
+.summary .gap{color:#fff;font-weight:700}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,440px),1fr));gap:16px;margin-top:20px}
+.dcard{background:var(--card);border:1px solid var(--line);border-top:6px solid var(--stripe,var(--line));border-radius:18px;padding:20px 22px;display:flex;flex-direction:column;gap:12px}
+.dcard.good{--stripe:var(--good)} .dcard.warn{--stripe:#e3a21a} .dcard.bad{--stripe:var(--bad)}
+.dcard-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.dcard h3{font-size:22px;margin:0}
+.pill{flex:none;font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.pill.good{background:var(--good-bg);color:var(--good)}
+.pill.warn{background:var(--warn-bg);color:var(--warn)}
+.pill.bad{background:var(--bad-bg);color:var(--bad)}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.compare > div{background:var(--paper);border-radius:12px;padding:10px 12px}
+.compare .k{display:block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.compare .v{font-weight:600;line-height:1.35}
+.dcard .note{margin:0;color:var(--muted);font-size:15.5px}
+.law{align-self:flex-start;font-size:12.5px;font-weight:700;color:var(--ink);border:1.5px solid var(--line);border-radius:8px;padding:3px 8px;letter-spacing:.01em}
+.plats{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.plats li{font-size:15px;line-height:1.4;padding-left:12px;border-left:3px solid var(--line)}
+.plats b{font-weight:700}
+.next-row{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-top:28px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 22px}
+.next-row p{margin:0;font-weight:600}
+
+/* Plan */
+.plan-top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.plan-top h2{font-size:clamp(30px,4vw,44px);margin:0}
+.meter{min-width:240px}
+.meter .label{font-size:14px;font-weight:700;color:var(--muted);margin-bottom:6px;font-variant-numeric:tabular-nums}
+.plan-list{display:grid;gap:12px}
+.pitem{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 20px;display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:start}
+.pitem.is-done{background:#fafafc}
+.pitem.is-done h3{text-decoration:line-through;text-decoration-thickness:2px;color:var(--muted)}
+.tick{position:relative;width:28px;height:28px;margin-top:2px}
+.tick input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.tick span{display:block;width:28px;height:28px;border:2px solid var(--ink);border-radius:9px;background:var(--card)}
+.tick input:checked + span{background:var(--good);border-color:var(--good)}
+.tick input:checked + span::after{content:"";position:absolute;left:9px;top:4px;width:8px;height:14px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg)}
+.tick input:focus-visible + span{outline:3px solid var(--accent);outline-offset:2px}
+.pitem h3{font-size:20px;margin:0 0 4px}
+.pitem p{margin:0;color:var(--muted);font-size:15.5px}
+.pitem ul.why{margin:6px 0 0;padding-left:18px;color:var(--muted);font-size:15.5px}
+.mins{font-size:13px;font-weight:700;background:var(--paper);border-radius:999px;padding:4px 10px;white-space:nowrap;font-variant-numeric:tabular-nums}
+details{margin-top:10px}
+summary{cursor:pointer;font-weight:700;font-size:15px;color:var(--accent)}
+details ol{margin:8px 0 0;padding-left:20px;font-size:15.5px}
+details li{margin:4px 0}
+.pitem .actions{margin-top:12px;display:flex;gap:10px;flex-wrap:wrap}
+
+/* Will */
+.will-grid{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:24px;align-items:start;margin-top:22px}
+.wform{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px}
+.wform h3{font-size:18px;margin:22px 0 0}
+.wform h3:first-child{margin-top:0}
+.wform .field{margin-top:12px}
+.check{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-weight:600}
+.check input{width:20px;height:20px;margin-top:3px;accent-color:var(--accent)}
+.check small{display:block;font-weight:500;color:var(--muted)}
+.doc-wrap{position:sticky;top:76px}
+.doc-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.doc-bar .status{font-size:14px;color:var(--muted);font-weight:600}
+.doc{background:#fff;border:1px solid var(--line);border-radius:6px;padding:44px 48px;font-family:var(--font-doc);font-size:16px;line-height:1.6;color:#1c1c24;box-shadow:0 20px 40px -30px rgba(22,24,46,.4)}
+.doc h3{font-family:var(--font-doc);text-align:center;font-size:19px;letter-spacing:.06em;margin:0 0 22px;font-weight:700}
+.doc h4{font-family:var(--font-doc);font-size:15px;letter-spacing:.08em;margin:22px 0 6px;font-weight:700}
+.doc p{margin:0 0 10px}
+.doc .blank{background:var(--warn-bg);color:var(--warn);border-radius:3px;padding:0 2px;font-family:var(--font-body);font-size:14px;font-weight:700}
+.doc .sig{margin-top:26px}
+.doc .line{border-bottom:1px solid #1c1c24;height:30px;margin-top:14px}
+.doc .cap{font-size:13px;color:#555}
+.doc .wit{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:6px}
+.signing{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px 24px;margin-top:20px}
+.signing h3{font-size:22px;margin:0 0 8px}
+.signing ol{margin:0;padding-left:22px}
+.signing li{margin:8px 0}
+.cite{font-size:12.5px;font-weight:700;color:var(--muted);white-space:nowrap}
+
+/* Empty state + footer */
+.empty{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:30px}
+.empty h2{margin:0 0 6px;font-size:30px}
+.empty .row{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+.foot{max-width:1120px;margin:0 auto;padding:22px 20px 40px;border-top:1px solid var(--line);color:var(--muted);font-size:14px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center}
+.foot p{margin:0;max-width:72ch}
+.linkish{font:inherit;font-weight:700;background:none;border:0;color:var(--accent);cursor:pointer;padding:0}
+
+@media (max-width: 860px){
+  .hero-inner{grid-template-columns:1fr;padding-top:36px}
+  .hero-art{order:-1;justify-content:flex-start}
+  .hero-art svg{max-width:150px}
+  .how{grid-template-columns:1fr}
+  .will-grid{grid-template-columns:1fr}
+  .doc-wrap{position:static}
+  .doc{padding:28px 22px}
+}
+@media (max-width: 480px){
+  .qcard{padding:22px}
+  .summary{grid-template-columns:1fr;padding:24px}
+  .compare{grid-template-columns:1fr}
+  .pitem{grid-template-columns:auto 1fr}
+  .pitem .mins{grid-column:2;justify-self:start}
+  .doc .wit{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion: reduce){
+  *{transition:none !important;animation:none !important}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#start">Unless You Do<small>New York</small></a>
+    <nav class="nav" aria-label="Steps">
+      <a href="#start">Start</a>
+      <a href="#questions">Questions</a>
+      <a href="#defaults">What happens now</a>
+      <a href="#plan">Your plan</a>
+      <a href="#will">Will draft</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- START -->
+  <section class="view" id="view-start" aria-labelledby="who-title">
+    <div class="hero" id="hero">
+      <div class="hero-inner">
+        <div class="hero-copy">
+          <p class="kicker">For people who think they have nothing to leave</p>
+          <h1 class="who" id="who-title"><span class="who-word">Who</span> <span class="who-rest" id="who-rest">gets your camera roll?</span></h1>
+          <p class="final-line" id="final-line" hidden>Right now, New York law. Unless you do.</p>
+          <div class="hero-actions">
+            <a class="btn btn-solid" href="#questions" id="btn-decide">You decide <span class="arrow" aria-hidden="true">→</span></a>
+            <button class="btn btn-line" type="button" id="btn-demo">See Maya's example</button>
+          </div>
+          <div class="rotor">
+            <button class="rotor-pause" type="button" id="btn-pause" aria-pressed="false">Pause</button>
+            <div class="dots" id="dots" aria-label="Choose a question"></div>
+          </div>
+        </div>
+        <div class="hero-art" id="hero-art" aria-hidden="true"></div>
+      </div>
+    </div>
+    <p class="sr-only" id="all-prompts"></p>
+    <div class="how">
+      <div><span class="n">1</span><b>Answer 7 quick questions</b><p>About two minutes. Your answers stay in this browser.</p></div>
+      <div><span class="n">2</span><b>See who decides by default</b><p>New York law, your work benefits forms and your apps already have answers. We show you what they are.</p></div>
+      <div><span class="n">3</span><b>Fix what matters</b><p>Start with three-minute wins, then a health care proxy and a simple will draft.</p></div>
+    </div>
+  </section>
+
+  <!-- QUESTIONS -->
+  <section class="view" id="view-questions" hidden aria-label="Questions">
+    <div class="wrap narrow">
+      <div class="progress" aria-hidden="true"><div class="progress-bar" id="q-progress"></div></div>
+      <p class="step-count" id="q-count">Step 1 of 7</p>
+      <form class="qcard" id="q-form" novalidate></form>
+    </div>
+  </section>
+
+  <!-- DEFAULTS -->
+  <section class="view" id="view-defaults" hidden aria-label="What happens by default">
+    <div class="wrap" id="defaults-root"></div>
+  </section>
+
+  <!-- PLAN -->
+  <section class="view" id="view-plan" hidden aria-label="Your plan">
+    <div class="wrap" id="plan-root"></div>
+  </section>
+
+  <!-- WILL -->
+  <section class="view" id="view-will" hidden aria-label="Will draft">
+    <div class="wrap" id="will-root"></div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>Unless You Do is a class prototype. New York law only. General information, not legal advice. Have a New York lawyer review anything before you sign it.</p>
+  <button class="linkish" type="button" id="btn-reset">Start over</button>
+</footer>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------- helpers ---------- */
+const $ = (s, el) => (el || document).querySelector(s);
+const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+const listJoin = arr => arr.length <= 1 ? (arr[0] || "") : arr.length === 2 ? arr[0] + " and " + arr[1] : arr.slice(0, -1).join(", ") + " and " + arr[arr.length - 1];
+
+/* ---------- state ---------- */
+const STORE_KEY = "unless-you-do-v1";
+const blank = () => ({ name:"", rel:"", partner:"", kids:"", pets:[], petName:"", parents:"", siblings:"",
+  money:[], digital:[], heir:"", heirName:"", med:"", medName:"", items:["","",""], done:{}, will:{}, step:0 });
+const MAYA = { name:"Maya", rel:"partner", partner:"Jordan", kids:"none", pets:["cat"], petName:"Mochi",
+  parents:"both", siblings:"yes", money:["retirement","worklife","cash"], digital:["apple","google","instagram","tiktok","gaming"],
+  heir:"partner", heirName:"", med:"partner", medName:"Jordan", items:["Grandma's ring","vinyl collection",""] };
+
+function load(){
+  try { const raw = localStorage.getItem(STORE_KEY); if (raw) return Object.assign(blank(), JSON.parse(raw)); } catch (e) {}
+  return blank();
+}
+function save(){ try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) {} }
+let S = load();
+
+const hasPartner = s => s.rel === "dating" || s.rel === "partner" || s.rel === "married";
+const P = s => s.partner || (s.rel === "married" ? "your spouse" : "your partner");
+const answered = s => !!(s.rel && s.kids && s.parents && s.siblings && s.heir && s.med);
+
+/* ---------- landing rotor ---------- */
+const SVG = (inner) => '<svg viewBox="0 0 240 240" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">' + inner + '</svg>';
+const ART = {
+  photos: SVG('<rect x="46" y="72" width="128" height="100" rx="12" transform="rotate(-9 110 122)" fill="currentColor" fill-opacity=".10"/><rect x="72" y="60" width="128" height="100" rx="12" fill="currentColor" fill-opacity=".14"/><circle cx="168" cy="88" r="11"/><path d="M84 146l34-38 26 28 16-15 28 25"/>'),
+  cat: SVG('<path d="M72 192c-12-46-4-80 22-96l-8-42 30 28c6-2 12-2 18 0l30-28-8 42c26 16 34 50 22 96z" fill="currentColor" fill-opacity=".12"/><circle cx="104" cy="122" r="5" fill="currentColor"/><circle cx="140" cy="122" r="5" fill="currentColor"/><path d="M116 138l6 6 6-6M122 144v8M92 140H60M92 150l-30 8M152 140h32M152 150l30 8M180 186c28-2 32-36 12-48"/>'),
+  search: SVG('<rect x="30" y="46" width="168" height="124" rx="14" fill="currentColor" fill-opacity=".10"/><path d="M30 76h168"/><circle cx="48" cy="61" r="3" fill="currentColor"/><circle cx="62" cy="61" r="3" fill="currentColor"/><path d="M54 104h92M54 126h76M54 148h56"/><circle cx="164" cy="160" r="28" fill="currentColor" fill-opacity=".14"/><path d="M184 180l28 28"/>'),
+  phone: SVG('<rect x="74" y="28" width="94" height="184" rx="18" fill="currentColor" fill-opacity=".12"/><path d="M108 44h26"/><path d="M121 158c-30-20-36-46-20-56 10-6 20 2 20 9 0-7 10-15 20-9 16 10 10 36-20 56z" fill="currentColor" fill-opacity=".25"/>'),
+  badge: SVG('<path d="M94 26l26 44 26-44"/><rect x="66" y="70" width="108" height="140" rx="14" fill="currentColor" fill-opacity=".12"/><circle cx="120" cy="118" r="20"/><path d="M90 172c4-20 56-20 60 0M96 192h48"/>'),
+  controller: SVG('<path d="M66 92h108c28 0 42 58 28 82-10 18-30 12-42-8H80c-12 20-32 26-42 8-14-24 0-82 28-82z" fill="currentColor" fill-opacity=".12"/><path d="M74 122v30M59 137h30"/><circle cx="160" cy="128" r="7"/><circle cx="176" cy="146" r="7"/>'),
+  monitor: SVG('<rect x="30" y="50" width="180" height="120" rx="14" fill="currentColor" fill-opacity=".10"/><path d="M48 112h36l12-30 18 62 14-44 10 12h54M100 170v22M140 170v22M80 194h80"/>'),
+  ring: SVG('<circle cx="120" cy="146" r="54" fill="currentColor" fill-opacity=".08"/><path d="M98 92l10-28h24l10 28z" fill="currentColor" fill-opacity=".2"/><path d="M108 64l12 28 12-28M182 52v24M170 64h24"/>'),
+  key: SVG('<circle cx="80" cy="120" r="38" fill="currentColor" fill-opacity=".14"/><circle cx="80" cy="120" r="12"/><path d="M118 120h88M180 120v26M204 120v18"/>')
+};
+const PROMPTS = [
+  { t:"gets your camera roll?", bg:"#cfe4ff", fg:"#17245e", art:"photos" },
+  { t:"takes care of your cat?", bg:"#ffd8b8", fg:"#5a2410", art:"cat" },
+  { t:"deletes your search history?", bg:"#e3d8ff", fg:"#2e1a66", art:"search" },
+  { t:"posts the update on your Instagram?", bg:"#ffd2de", fg:"#5e1530", art:"phone" },
+  { t:"gets the life insurance from your job?", bg:"#c6eed9", fg:"#0f4430", art:"badge" },
+  { t:"gets your World of Warcraft character?", bg:"#fff0a3", fg:"#4a3a00", art:"controller" },
+  { t:"talks to your doctors if you can't?", bg:"#c9edf0", fg:"#0f4248", art:"monitor" },
+  { t:"gets your grandmother's ring?", bg:"#ffe2cf", fg:"#5a2a12", art:"ring" }
+];
+const FINAL = { t:"decides all this?", bg:"#16182e", fg:"#ffffff", art:"key" };
+const reduceMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+const rotor = { i:0, timer:null, paused: reduceMotion };
+
+function frameCount(){ return PROMPTS.length + 1; }
+function showFrame(i, animate){
+  rotor.i = i;
+  const isFinal = i === PROMPTS.length;
+  const p = isFinal ? FINAL : PROMPTS[i];
+  const hero = $("#hero"), rest = $("#who-rest"), art = $("#hero-art");
+  hero.style.setProperty("--slide-bg", p.bg);
+  hero.style.setProperty("--slide-fg", p.fg);
+  const apply = () => { rest.textContent = p.t; art.innerHTML = ART[p.art]; $("#final-line").hidden = !isFinal; };
+  if (animate && !reduceMotion) {
+    rest.classList.add("out"); art.classList.add("out");
+    setTimeout(() => { apply(); rest.classList.remove("out"); art.classList.remove("out"); }, 260);
+  } else apply();
+  $$("#dots button").forEach((b, k) => b.setAttribute("aria-current", k === i ? "true" : "false"));
+}
+function schedule(){
+  clearTimeout(rotor.timer);
+  if (rotor.paused) return;
+  const isFinal = rotor.i === PROMPTS.length;
+  rotor.timer = setTimeout(() => { showFrame((rotor.i + 1) % frameCount(), true); schedule(); }, isFinal ? 5200 : 2500);
+}
+function initRotor(){
+  const dots = $("#dots");
+  const all = PROMPTS.concat([FINAL]);
+  dots.innerHTML = all.map((p, k) => '<button type="button" aria-label="Who ' + esc(p.t) + '"></button>').join("");
+  $$("button", dots).forEach((b, k) => b.addEventListener("click", () => { showFrame(k, true); schedule(); }));
+  $("#all-prompts").textContent = all.map(p => "Who " + p.t).join(" ") + " Right now, New York law. Unless you do.";
+  const pause = $("#btn-pause");
+  const syncPause = () => { pause.textContent = rotor.paused ? "Play" : "Pause"; pause.setAttribute("aria-pressed", rotor.paused ? "true" : "false"); };
+  pause.addEventListener("click", () => { rotor.paused = !rotor.paused; syncPause(); schedule(); });
+  syncPause();
+  showFrame(0, false);
+}
+
+/* ---------- questions ---------- */
+function radios(name, opts, val){
+  return '<div class="chips">' + opts.map(o =>
+    '<label class="chip" for="' + name + '-' + o.v + '"><input type="radio" id="' + name + '-' + o.v + '" name="' + name + '" value="' + o.v + '"' + (val === o.v ? " checked" : "") + '><span>' + esc(o.l) + '</span></label>'
+  ).join("") + '</div>';
+}
+function checks(name, opts, vals){
+  return '<div class="chips">' + opts.map(o =>
+    '<label class="chip" for="' + name + '-' + o.v + '"><input type="checkbox" id="' + name + '-' + o.v + '" name="' + name + '" value="' + o.v + '"' + (vals.indexOf(o.v) > -1 ? " checked" : "") + '><span>' + esc(o.l) + '</span></label>'
+  ).join("") + '</div>';
+}
+function textField(id, label, val, ph, hint){
+  return '<div class="field"><label for="' + id + '">' + label + (hint ? ' <span class="hint">' + hint + '</span>' : '') + '</label><input type="text" id="' + id + '" value="' + esc(val) + '" placeholder="' + esc(ph) + '" autocomplete="off"></div>';
+}
+function group(legend, html){ return '<fieldset><legend>' + legend + '</legend>' + html + '</fieldset>'; }
+
+function heirOptions(s){
+  const o = [];
+  if (hasPartner(s)) o.push({ v:"partner", l: s.partner || (s.rel === "married" ? "My spouse" : "My partner") });
+  if (s.kids === "minor" || s.kids === "adult") o.push({ v:"kids", l:"My kids" });
+  if (s.parents === "both" || s.parents === "one") o.push({ v:"parents", l: s.parents === "one" ? "My parent" : "My parents" });
+  if (s.siblings === "yes") o.push({ v:"siblings", l:"My brothers and sisters" });
+  o.push({ v:"friend", l:"A friend" }, { v:"split", l:"Split between a few people" }, { v:"cause", l:"A cause I care about" });
+  return o;
+}
+function medOptions(s){
+  const o = [];
+  if (hasPartner(s)) o.push({ v:"partner", l: s.partner || (s.rel === "married" ? "My spouse" : "My partner") });
+  if (s.kids === "adult") o.push({ v:"kid", l:"One of my adult kids" });
+  if (s.parents === "both" || s.parents === "one") o.push({ v:"parent", l:"A parent" });
+  if (s.siblings === "yes") o.push({ v:"sibling", l:"A brother or sister" });
+  o.push({ v:"friend", l:"A close friend" });
+  return o;
+}
+function sanitize(s){
+  if (s.heir && !heirOptions(s).some(o => o.v === s.heir)) s.heir = "";
+  if (s.med && !medOptions(s).some(o => o.v === s.med)) s.med = "";
+}
+
+const STEPS = [
+  { title:"First, a little about you", lede:"Two minutes, seven steps. Nothing you type leaves this browser.",
+    render: s => textField("q-name", "Your first name", s.name, "Maya", "(optional)") +
+      group("Relationship", radios("rel", [ {v:"single",l:"Single"}, {v:"dating",l:"Dating, living apart"}, {v:"partner",l:"Living with a partner, not married"}, {v:"married",l:"Married"} ], s.rel)) +
+      '<div id="partner-wrap"' + (hasPartner(s) ? "" : " hidden") + '>' + textField("q-partner", "Their first name", s.partner, "Jordan", "(optional)") + '</div>',
+    valid: s => !!s.rel, need:"Pick a relationship status to continue." },
+  { title:"Your family", lede:"New York's default rules follow family, so this shapes everything else.",
+    render: s => group("Kids", radios("kids", [ {v:"none",l:"No kids"}, {v:"minor",l:"Yes, at least one under 18"}, {v:"adult",l:"Yes, all adults"} ], s.kids)) +
+      group("Parents", radios("parents", [ {v:"both",l:"Both living"}, {v:"one",l:"One living"}, {v:"none",l:"Neither"} ], s.parents)) +
+      group("Brothers or sisters", radios("siblings", [ {v:"yes",l:"Yes"}, {v:"no",l:"No"} ], s.siblings)),
+    valid: s => !!(s.kids && s.parents && s.siblings), need:"Answer all three to continue." },
+  { title:"Things you'd miss", lede:"Pets and the few things that matter more than they're worth.",
+    render: s => group("Pets", checks("pets", [ {v:"cat",l:"Cat"}, {v:"dog",l:"Dog"}, {v:"other",l:"Another animal"} ], s.pets)) +
+      textField("q-petName", "Pet's name", s.petName, "Mochi", "(optional)") +
+      '<fieldset><legend>Up to three special things <span class="hint" style="font-weight:500;color:var(--muted)">(optional)</span></legend><div class="items3">' +
+      [0,1,2].map(i => '<label class="sr-only" for="q-item' + (i+1) + '">Special thing ' + (i+1) + '</label><input type="text" id="q-item' + (i+1) + '" value="' + esc(s.items[i]) + '" placeholder="' + ["Grandma's ring","Vinyl collection","My guitar"][i] + '" autocomplete="off">').join("") +
+      '</div></fieldset>',
+    valid: () => true },
+  { title:"Money you might not count", lede:"Most people have more than they think. Check anything that applies.",
+    render: s => group("Do you have…", checks("money", [ {v:"retirement",l:"401(k), 403(b) or IRA"}, {v:"worklife",l:"Life insurance through work"}, {v:"cash",l:"Bank, Venmo or Cash App balance"}, {v:"car",l:"A car"}, {v:"crypto",l:"Crypto"}, {v:"unsure",l:"Not sure what I signed up for at work"} ], s.money)),
+    valid: () => true },
+  { title:"Your digital life", lede:"Photos, messages and accounts are part of what you leave behind.",
+    render: s => group("Which of these do you use?", checks("digital", [ {v:"apple",l:"iPhone / iCloud photos"}, {v:"google",l:"Google (Gmail, Photos, Drive)"}, {v:"instagram",l:"Instagram"}, {v:"tiktok",l:"TikTok"}, {v:"facebook",l:"Facebook"}, {v:"gaming",l:"Game accounts"}, {v:"creator",l:"A YouTube or Twitch channel"}, {v:"pwmgr",l:"A password manager"} ], s.digital)),
+    valid: () => true },
+  { title:"If something happened to you, who should get your stuff?", lede:"Pick the closest answer. You can fine-tune it in the will draft.",
+    render: s => group("Your choice", radios("heir", heirOptions(s), s.heir)) + textField("q-heirName", "Who, specifically?", s.heirName, "e.g., my best friend Sam", "(optional)"),
+    valid: s => !!s.heir, need:"Pick one to continue." },
+  { title:"If you were in the hospital and couldn't speak, who should talk to your doctors?", lede:"This is the person you'd name in a health care proxy.",
+    render: s => group("Your choice", radios("med", medOptions(s), s.med)) + textField("q-medName", "Their name", s.medName, "e.g., Jordan", "(optional)"),
+    valid: s => !!s.med, need:"Pick one to continue." }
+];
+
+function readStep(){
+  const f = $("#q-form");
+  const has = n => !!f.querySelector('input[name="' + n + '"]');
+  const one = n => { const el = f.querySelector('input[name="' + n + '"]:checked'); return el ? el.value : ""; };
+  const many = n => $$('input[name="' + n + '"]:checked', f).map(e => e.value);
+  ["rel","kids","parents","siblings","heir","med"].forEach(n => { if (has(n)) S[n] = one(n); });
+  ["pets","money","digital"].forEach(n => { if (has(n)) S[n] = many(n); });
+  const t = (id, key) => { const el = document.getElementById(id); if (el) S[key] = el.value.trim(); };
+  t("q-name","name"); t("q-partner","partner"); t("q-petName","petName"); t("q-heirName","heirName"); t("q-medName","medName");
+  [0,1,2].forEach(i => { const el = document.getElementById("q-item" + (i+1)); if (el) S.items[i] = el.value.trim(); });
+  S.will = {};               // answers changed, so rebuild the will defaults next time
+  save();
+}
+function renderStep(){
+  sanitize(S);
+  const k = Math.min(Math.max(S.step || 0, 0), STEPS.length - 1);
+  S.step = k;
+  const st = STEPS[k];
+  $("#q-progress").style.width = Math.round(((k + 1) / STEPS.length) * 100) + "%";
+  $("#q-count").textContent = "Step " + (k + 1) + " of " + STEPS.length;
+  const last = k === STEPS.length - 1;
+  $("#q-form").innerHTML =
+    '<h2 id="q-title" tabindex="-1">' + esc(st.title) + '</h2><p class="lede">' + esc(st.lede) + '</p>' + st.render(S) +
+    '<div class="qnav"><button type="button" class="btn btn-line" id="q-back">← Back</button>' +
+    '<span class="need" id="q-need"></span>' +
+    '<button type="submit" class="btn btn-solid" id="q-next">' + (last ? "See what happens by default" : "Next") + ' <span class="arrow" aria-hidden="true">→</span></button></div>';
+  syncNext();
+}
+function syncNext(){
+  const st = STEPS[S.step];
+  const ok = st.valid(S);
+  $("#q-next").disabled = !ok;
+  $("#q-need").textContent = ok ? "" : (st.need || "");
+  const pw = document.getElementById("partner-wrap");
+  if (pw) pw.hidden = !hasPartner(S);
+}
+function initQuestions(){
+  const f = $("#q-form");
+  f.addEventListener("change", () => { readStep(); syncNext(); });
+  f.addEventListener("input", () => { readStep(); syncNext(); });
+  f.addEventListener("submit", e => {
+    e.preventDefault();
+    readStep();
+    if (!STEPS[S.step].valid(S)) return;
+    if (S.step < STEPS.length - 1) { S.step++; save(); renderStep(); $("#q-title").focus(); window.scrollTo(0, 0); }
+    else { save(); location.hash = "#defaults"; }
+  });
+  f.addEventListener("click", e => {
+    if (e.target.closest("#q-back")) {
+      if (S.step > 0) { S.step--; save(); renderStep(); window.scrollTo(0, 0); }
+      else location.hash = "#start";
+    }
+  });
+}
+
+/* ---------- default-rules engine (New York) ---------- */
+// EPTL 4-1.1: who inherits when there is no will.
+function intestacy(s){
+  const married = s.rel === "married";
+  const kids = s.kids === "minor" || s.kids === "adult";
+  const sp = cap(P(s));
+  if (married && kids) return { group:"spouse+kids", text: sp + " gets the first $50,000 plus half of the rest. Your children split the other half.", short: P(s) + " and your children" };
+  if (married) return { group:"spouse", text: sp + " gets everything.", short: P(s) };
+  if (kids) return { group:"kids", text:"Your children split everything.", short:"your children" };
+  if (s.parents === "both") return { group:"parents", text:"Your parents split everything.", short:"your parents" };
+  if (s.parents === "one") return { group:"parents", text:"Your surviving parent gets everything.", short:"your parent" };
+  if (s.siblings === "yes") return { group:"siblings", text:"Your brothers and sisters split everything.", short:"your brothers and sisters" };
+  return { group:"distant", text:"More distant relatives, like grandparents, aunts, uncles and cousins. If there's no one, the State of New York.", short:"distant relatives" };
+}
+function heirStatus(s, d){
+  switch (s.heir) {
+    case "partner":  return d.group === "spouse" ? "match" : d.group === "spouse+kids" ? "partial" : "mismatch";
+    case "kids":     return d.group === "kids" ? "match" : d.group === "spouse+kids" ? "partial" : "mismatch";
+    case "parents":  return d.group === "parents" ? "match" : "mismatch";
+    case "siblings": return d.group === "siblings" ? "match" : "mismatch";
+    case "split":    return "partial";
+    default:         return "mismatch";
+  }
+}
+function heirLabel(s){
+  const named = s.heirName ? " (" + s.heirName + ")" : "";
+  switch (s.heir) {
+    case "partner":  return cap(P(s));
+    case "kids":     return "Your kids";
+    case "parents":  return s.parents === "one" ? "Your parent" : "Your parents";
+    case "siblings": return "Your brothers and sisters";
+    case "friend":   return "A friend" + named;
+    case "split":    return "A split you choose" + named;
+    case "cause":    return "A cause you care about" + named;
+    default:         return "Not answered";
+  }
+}
+// Public Health Law § 2994-d: who decides if you have no health care proxy.
+function surrogate(s){
+  const order = [];
+  if (s.rel === "married") order.push({ c:"partner", l: cap(P(s)) + " (your spouse)", sure:true });
+  else if (s.rel === "partner") order.push({ c:"partner", l:"Possibly " + P(s) + ", if they count as your “domestic partner”", sure:false });
+  if (s.kids === "adult") order.push({ c:"kid", l:"One of your adult children", sure:true });
+  if (s.parents === "both" || s.parents === "one") order.push({ c:"parent", l: s.parents === "one" ? "Your parent" : "One of your parents", sure:true });
+  if (s.siblings === "yes") order.push({ c:"sibling", l:"An adult brother or sister", sure:true });
+  order.push({ c:"friend", l:"A close friend who knows you well", sure:true });
+  return order;
+}
+function medStatus(s, order){
+  const first = order[0];
+  if (first.c === s.med) return first.sure ? "match" : "depends";
+  if (!first.sure && order[1] && order[1].c === s.med) return "depends";
+  return "mismatch";
+}
+function medLabel(s){
+  const n = s.medName ? " (" + s.medName + ")" : "";
+  switch (s.med) {
+    case "partner": return cap(P(s));
+    case "kid": return "One of your adult kids" + n;
+    case "parent": return "A parent" + n;
+    case "sibling": return "A brother or sister" + n;
+    case "friend": return "A close friend" + n;
+    default: return "Not answered";
+  }
+}
+const PLATFORM = {
+  apple:     { l:"iCloud", d:"Without a Legacy Contact, family usually needs a court order to get in." },
+  google:    { l:"Google", d:"After a long stretch of inactivity Google may delete the account. Family can ask for data, but it isn't guaranteed." },
+  instagram: { l:"Instagram", d:"Family can ask Meta to memorialize or remove it. No one gets your login." },
+  tiktok:    { l:"TikTok", d:"Unless you leave instructions, family has to contact TikTok and ask." },
+  facebook:  { l:"Facebook", d:"It can be memorialized, but no one can manage it unless you named a legacy contact." },
+  gaming:    { l:"Game accounts", d:"Many games' terms say accounts can't be transferred, so characters and items may simply disappear." },
+  creator:   { l:"Your channel", d:"Without login instructions it may get stuck, along with any earnings." },
+  pwmgr:     { l:"Password manager", d:"If no one has emergency access, everything behind it stays locked." }
+};
+const STATUS = {
+  match:    { l:"Matches", c:"good" },
+  partial:  { l:"Only partly", c:"warn" },
+  depends:  { l:"It depends", c:"warn" },
+  form:     { l:"Set by a form", c:"warn" },
+  chance:   { l:"Left to chance", c:"warn" },
+  mismatch: { l:"Doesn't match", c:"bad" },
+  locked:   { l:"Mostly locked", c:"bad" },
+  risk:     { l:"At risk", c:"bad" }
+};
+function petPhrase(s){
+  const kinds = s.pets.filter(p => p !== "other");
+  const type = s.pets.length > 1 ? "pets" : kinds[0] || "pet";
+  return { type, name: s.petName || (s.pets.length > 1 ? "your pets" : "your " + type) };
+}
+function buildDefaults(s){
+  const cards = [];
+  const d = intestacy(s);
+  const unmarriedPartner = s.rel === "partner" || s.rel === "dating";
+  let note = "New York's default rules only follow family, in a fixed order.";
+  if (s.heir === "partner" && unmarriedPartner) note = cap(P(s)) + " gets nothing. The default rules don't count unmarried partners, no matter how long you've been together.";
+  else if (s.heir === "friend" || s.heir === "cause") note = "Friends and causes get nothing unless a will names them.";
+  else if (s.heir === "split") note = "The law splits things its own way. It won't follow a split you choose.";
+  if (s.kids === "minor") note += " A child under 18 can't manage an inheritance directly, so a court gets involved.";
+  cards.push({ title:"Who gets your stuff", you: heirLabel(s), def: d.text, status: heirStatus(s, d), law:"NY EPTL § 4-1.1", note });
+
+  const order = surrogate(s);
+  const ms = medStatus(s, order);
+  let mnote = "Without a health care proxy, hospitals follow a ranking set by law: spouse or domestic partner, adult child, parent, adult sibling, then a close friend.";
+  if (s.rel === "partner") mnote = "The law defines “domestic partner” using things like a registered partnership or shared finances. If " + P(s) + " doesn't qualify, " + (order[1] ? order[1].l.toLowerCase() : "the next person on the list") + " decides. A proxy removes the doubt.";
+  else if (s.med === "partner" && s.rel === "dating") mnote = "A partner you don't live with usually isn't on the list at all. A health care proxy is the only way to put them there.";
+  cards.push({ title:"Who talks to your doctors", you: medLabel(s), def: order[0].l + (order[0].sure ? "" : ". If not, " + (order[1] ? order[1].l.toLowerCase() : "the next person on the list")), status: ms, law:"NY Public Health Law § 2994-d", note: mnote });
+
+  if (s.money.some(m => m === "retirement" || m === "worklife" || m === "unsure")) {
+    cards.push({ title:"Your 401(k) and work life insurance", you: heirLabel(s), def:"Whoever is named on the beneficiary forms you filled out at work. If no one is named, the plan's own rules decide.", status:"form", law:"Beneficiary forms, not your will", note:"Your will can't override these forms. Most people never look at them again after their first week." });
+  }
+  if (s.digital.length) {
+    cards.push({ title:"Your photos, messages and accounts", you:"You haven't set this up yet", def:"Your executor generally gets a list of your messages (who and when), not what they say. Each platform's rules decide the rest.", status:"locked", law:"NY EPTL Art. 13-A", note:"A platform's own legacy setting beats your will. A will can give consent where there's no setting.", plats: s.digital.map(k => PLATFORM[k]).filter(Boolean) });
+  }
+  if (s.pets.length) {
+    const pp = petPhrase(s);
+    cards.push({ title:"What happens to " + pp.name, you:"Not decided yet", def:"Legally, pets are property. " + cap(pp.name) + " would go with everything else to " + d.short + ", whether or not they want " + (pp.type === "pets" ? "pets" : "a " + pp.type) + ".", status:"chance", law:"Pets count as property", note:"A will can name a caretaker and leave money for care. New York also allows pet trusts (EPTL § 7-8.1)." });
+  }
+  if (s.kids === "minor") {
+    cards.push({ title:"Who raises your kids", you:"Not decided yet", def:"If the other parent can't, a court picks a guardian.", status:"chance", law:"Named in a will", note:"Your will is the place to name who you'd want." });
+  }
+  const items = s.items.filter(Boolean);
+  if (items.length) {
+    cards.push({ title:"Your special things", you:"Specific people, if you choose", def: cap(listJoin(items)) + (items.length === 1 ? " goes" : " go") + " into the general pot and " + (items.length === 1 ? "gets" : "get") + " divided by the same family rules.", status:"mismatch", law:"NY EPTL § 4-1.1", note:"Only a will can say who gets a specific thing." });
+  }
+  if (s.money.indexOf("crypto") > -1) {
+    cards.push({ title:"Your crypto", you:"Someone you trust", def:"If no one can find your keys or recovery phrase, it may be lost for good. No court can reset it.", status:"risk", law:"Practical, not legal", note:"Never put a recovery phrase in your will. Once probated, a will is a public court record." });
+  }
+  return cards;
+}
+
+/* ---------- defaults view ---------- */
+function emptyState(where){
+  return '<div class="empty"><p class="eyebrow">' + esc(where) + '</p><h2>Answer the questions first</h2><p class="lede">This page is built from your answers. It takes about two minutes, or you can load Maya\'s example to see how it works.</p><div class="row"><a class="btn btn-solid" href="#questions">Start the questions <span class="arrow" aria-hidden="true">→</span></a><button type="button" class="btn btn-line" data-demo>See Maya\'s example</button></div></div>';
+}
+function renderDefaults(){
+  const root = $("#defaults-root");
+  if (!answered(S)) { root.innerHTML = emptyState("What happens now"); return; }
+  const cards = buildDefaults(S);
+  const gaps = cards.filter(c => c.status !== "match").length;
+  const who = S.name ? S.name + ", if" : "If";
+  root.innerHTML =
+    '<div class="summary"><div class="big" aria-hidden="true">' + cards.length + '</div><div><h2>' + esc(who) + ' you did nothing today, New York law and your apps would make ' + cards.length + ' decisions for you.</h2>' +
+    '<p><span class="gap">' + (gaps === cards.length ? "All " + gaps : gaps + " of them") + '</span> don\'t match what you just told us, or are left to chance.</p></div></div>' +
+    '<div class="cards">' + cards.map(c => {
+      const st = STATUS[c.status];
+      return '<article class="dcard ' + st.c + '"><div class="dcard-head"><h3>' + esc(c.title) + '</h3><span class="pill ' + st.c + '">' + st.l + '</span></div>' +
+        '<div class="compare"><div><span class="k">You\'d pick</span><span class="v">' + esc(c.you) + '</span></div><div><span class="k">By default</span><span class="v">' + esc(c.def) + '</span></div></div>' +
+        (c.plats ? '<ul class="plats">' + c.plats.map(p => '<li><b>' + esc(p.l) + ':</b> ' + esc(p.d) + '</li>').join("") + '</ul>' : '') +
+        '<p class="note">' + esc(c.note) + '</p><span class="law">' + esc(c.law) + '</span></article>';
+    }).join("") + '</div>' +
+    '<div class="next-row"><p>Good news: most of this takes minutes to fix.</p><a class="btn btn-solid" href="#plan">Show me my plan <span class="arrow" aria-hidden="true">→</span></a></div>';
+}
+
+/* ---------- plan ---------- */
+function willReasons(s){
+  const r = [];
+  const d = intestacy(s);
+  const unmarried = s.rel === "partner" || s.rel === "dating";
+  if (s.heir === "partner" && unmarried) r.push("New York's default rules give " + P(s) + " nothing.");
+  else if (heirStatus(s, d) !== "match") r.push("The default rules won't send your things where you want them.");
+  if (s.pets.length) r.push("It's how you choose who takes " + petPhrase(s).name + ".");
+  if (s.kids === "minor") r.push("It's where you name a guardian for your kids.");
+  if (s.items.some(Boolean)) r.push("It lets you leave " + listJoin(s.items.filter(Boolean)) + " to specific people.");
+  if (s.digital.length) r.push("It can give your executor consent to see your messages and photos.");
+  return r;
+}
+function buildPlan(s){
+  const items = [];
+  const has = k => s.digital.indexOf(k) > -1;
+  if (has("google")) items.push({ id:"google", mins:3, title:"Set up Google's Inactive Account Manager", why:"Choose who gets your Gmail, Photos and Drive, or have the account deleted. Under New York law, a platform setting like this beats your will.",
+    steps:["Go to myaccount.google.com/inactive","Pick how long Google should wait (3 to 18 months)","Add up to 10 people and choose what each one can download","Decide whether the account should then be deleted"], link:{ href:"https://myaccount.google.com/inactive", l:"Open Google's settings" } });
+  if (has("apple")) items.push({ id:"apple", mins:3, title:"Add an Apple Legacy Contact", why:"Without one, family usually needs a court order to get into your iCloud photos.",
+    steps:["On your iPhone, open Settings and tap your name","Tap Sign-In & Security, then Legacy Contact","Add someone and share the access key with them"] });
+  if (has("facebook") || has("instagram")) items.push({ id:"meta", mins:3, title: has("facebook") ? "Choose a Facebook legacy contact" : "Check Instagram's memorialization options", why:"A legacy contact can pin a post and update your profile photo. They can't log in or read your messages.",
+    steps:["Open Settings, then Accounts Center","Personal details → Account ownership and control → Memorialization","Pick a legacy contact, or choose to have the account deleted","Instagram's legacy tools are more limited; family can also ask Meta to memorialize or remove it"] });
+  if (has("tiktok") || has("gaming") || has("creator") || has("pwmgr") || s.money.indexOf("crypto") > -1) items.push({ id:"list", mins:5, title:"List the accounts no setting covers", why:"For each one, say: keep it up, memorialize it, or delete it. Many game accounts can't legally be transferred, so focus on who should be told and what should be saved.",
+    steps:["Keep the list in your password manager or a sealed note, not in your will (a probated will is a public court record)","Mark each account: keep up, memorialize or delete", has("pwmgr") ? "Turn on your password manager's emergency access feature" : "Consider a password manager with an emergency access feature", s.money.indexOf("crypto") > -1 ? "Write down where your crypto keys are kept, somewhere secure your executor can find" : "Tell your executor where the list is"] });
+  if (s.money.some(m => m === "retirement" || m === "worklife" || m === "unsure")) items.push({ id:"benef", mins:5, title:"Check your beneficiary forms at work", why:"Your 401(k) and work life insurance go to whoever is named on these forms. Your will can't override them.",
+    steps:["Log in to your benefits portal or your 401(k) provider's site","Find “Beneficiaries” on each account","Name a primary and a backup (contingent) beneficiary","Update them after moving in with someone, marriage, a breakup or a new kid"] });
+  items.push({ id:"proxy", mins:10, title:"Sign a New York health care proxy", why:"Picks who talks to your doctors if you can't" + (s.medName ? " (" + s.medName + ")" : "") + ". It's free, and you don't need a lawyer or a notary.",
+    steps:["Get the official New York form (linked below)","Name your agent and a backup","Sign in front of two adults. Your agent can't be one of them","Give copies to your agent and your doctor"], link:{ href:"https://www.health.ny.gov/publications/1430.pdf", l:"Official NY form (PDF)" } });
+  const reasons = willReasons(s);
+  items.push({ id:"will", mins:15, title:"Write a simple will", why: reasons.length ? "" : "Optional for now: New York's defaults already match what you told us. A will still lets you name your executor.", reasons, cta:true });
+  items.push({ id:"organ", mins:2, title:"Decide about organ donation", why:"You can join New York's Donate Life Registry online or when you get or renew your license. The health care proxy form also has a spot for your wishes." });
+  return items;
+}
+function renderPlan(){
+  const root = $("#plan-root");
+  if (!answered(S)) { root.innerHTML = emptyState("Your plan"); return; }
+  const items = buildPlan(S);
+  const done = items.filter(i => S.done[i.id]).length;
+  const total = items.reduce((a, i) => a + i.mins, 0);
+  root.innerHTML =
+    '<div class="plan-top"><div><p class="eyebrow">Your plan</p><h2>' + items.length + ' steps, about ' + total + ' minutes total</h2><p class="lede">Quick wins first. Check things off as you go; your progress stays in this browser.</p></div>' +
+    '<div class="meter"><div class="label">' + done + ' of ' + items.length + ' done</div><div class="progress"><div class="progress-bar" style="width:' + Math.round(done / items.length * 100) + '%"></div></div></div></div>' +
+    '<div class="plan-list">' + items.map(i =>
+      '<article class="pitem' + (S.done[i.id] ? " is-done" : "") + '"><label class="tick" for="done-' + i.id + '"><input type="checkbox" id="done-' + i.id + '" data-done="' + i.id + '"' + (S.done[i.id] ? " checked" : "") + '><span></span><span class="sr-only">Mark “' + esc(i.title) + '” done</span></label>' +
+      '<div><h3>' + esc(i.title) + '</h3>' + (i.why ? '<p>' + esc(i.why) + '</p>' : '') +
+      (i.reasons && i.reasons.length ? '<ul class="why">' + i.reasons.map(r => '<li>' + esc(r) + '</li>').join("") + '</ul>' : '') +
+      (i.steps ? '<details><summary>How to do it</summary><ol>' + i.steps.map(x => '<li>' + esc(x) + '</li>').join("") + '</ol></details>' : '') +
+      (i.link || i.cta ? '<div class="actions">' + (i.link ? '<a class="btn btn-line btn-small" href="' + i.link.href + '" target="_blank" rel="noopener">' + esc(i.link.l) + ' ↗</a>' : '') + (i.cta ? '<a class="btn btn-solid btn-small" href="#will">Draft my will →</a>' : '') + '</div>' : '') +
+      '</div><span class="mins">' + i.mins + ' min</span></article>'
+    ).join("") + '</div>';
+}
+
+/* ---------- will draft ---------- */
+const B = "\u0000"; // marks a blank
+const v = (x) => (x && String(x).trim()) ? String(x).trim() : B;
+const ORD = ["FIRST","SECOND","THIRD","FOURTH","FIFTH","SIXTH","SEVENTH","EIGHTH","NINTH","TENTH"];
+function initWill(s){
+  if (s.will && s.will.init) return;
+  const unmarried = s.rel === "partner" || s.rel === "dating";
+  let heir = "";
+  if (s.heir === "partner") heir = s.partner;
+  else if (s.heir === "friend" || s.heir === "cause" || s.heir === "split") heir = s.heirName;
+  s.will = { init:true, name:s.name, county:"", exec: s.heir === "partner" ? s.partner : (s.heir === "friend" ? s.heirName : ""), exec2:"",
+    heir, heir2:"", gifts:s.items.map(() => ""), petWho: s.heir === "partner" ? s.partner : "", petMoney:"", guardian:"", consent:false, wishes:"" };
+  save();
+}
+function itemPhrase(item){ return /^(my|the|a|an)\s/i.test(item) ? item : "my " + item; }
+function willParas(s){
+  const w = s.will, out = [];
+  let n = 0;
+  const art = (h) => out.push({ h: ORD[n++] + ": " + h });
+  const p = (t) => out.push({ p: t });
+  out.push({ title: "LAST WILL AND TESTAMENT OF " + (w.name ? w.name.toUpperCase() : B) });
+  p("I, " + v(w.name) + ", of " + v(w.county) + " County, New York, declare this to be my Last Will and Testament. I revoke all wills and codicils I have made before.");
+  art("EXECUTOR");
+  p("I appoint " + v(w.exec) + " as Executor of this Will. If " + v(w.exec) + " does not survive me, or is unable or unwilling to serve, I appoint " + v(w.exec2) + " as Executor. No Executor named in this Will shall be required to post a bond.");
+  const items = s.items.map((it, i) => ({ it, who: (w.gifts || [])[i] })).filter(x => x.it);
+  if (items.length) {
+    art("SPECIFIC GIFTS");
+    items.forEach(x => p("I give " + itemPhrase(x.it) + " to " + v(x.who) + ", if " + v(x.who) + " survives me by 30 days. If not, this gift becomes part of my residuary estate."));
+  }
+  if (s.pets.length) {
+    const pp = petPhrase(s);
+    const pet = s.petName ? "my " + (pp.type === "pets" ? "pet" : pp.type) + " " + s.petName : "my " + pp.type;
+    art("MY PETS");
+    p("I give " + pet + ", and any other animals I own at my death, to " + v(w.petWho) + ", if " + v(w.petWho) + " survives me and is willing to care for them." +
+      (w.petMoney ? " I also give " + w.petMoney + " to " + v(w.petWho) + ", which I ask (but do not require) be used for their care." : "") +
+      " If " + v(w.petWho) + " cannot take them, I ask my Executor to find them a caring home.");
+  }
+  if (s.kids === "minor") {
+    art("GUARDIAN");
+    p("If my children's other parent does not survive me or cannot serve, I appoint " + v(w.guardian) + " as guardian of the person and property of each of my children who is under 18.");
+  }
+  if (s.digital.length) {
+    art("DIGITAL ASSETS");
+    p("I authorize my Executor to access, manage, download, memorialize or close my digital accounts and digital assets.");
+    p(w.consent
+      ? "Under Article 13-A of the New York Estates, Powers and Trusts Law, I consent to the disclosure of the content of my electronic communications, such as my messages, emails and stored photos, to my Executor."
+      : "I do not consent to the disclosure of the content of my electronic communications, such as the text of my messages and emails, to my Executor.");
+    p("Any direction I have given using a platform's online tool controls over this Will, as New York law provides.");
+    if (w.wishes) p("My wishes for specific accounts: " + w.wishes);
+  }
+  art("EVERYTHING ELSE");
+  p("I give all the rest of my property, wherever located (my “residuary estate”), to the following, in equal shares if more than one: " + v(w.heir) + ". Anyone named here who does not survive me by 30 days is treated as having died before me, and their share goes to the others named. If none of them survive me by 30 days, I give my residuary estate to " + v(w.heir2) + ".");
+  out.push({ sig:true });
+  return out;
+}
+function willHTML(paras){
+  const fill = t => esc(t).replace(/\u0000/g, '<span class="blank">________</span>');
+  const nm = S.will.name ? esc(S.will.name) : '<span class="blank">________</span>';
+  return paras.map(x => {
+    if (x.title) return '<h3>' + fill(x.title) + '</h3>';
+    if (x.h) return '<h4>' + esc(x.h) + '</h4>';
+    if (x.p) return '<p>' + fill(x.p) + '</p>';
+    return '<div class="sig"><p>I have signed this Will at its end on ______________, 20____.</p><div class="line"></div><p class="cap">' + nm + ', Testator</p>' +
+      '<h4>ATTESTATION</h4><p>On the date written above, ' + nm + ' signed this Will at its end in our presence (or acknowledged that signature to each of us) and declared to each of us that it is their Last Will and Testament. At their request, and in their presence and in the presence of each other, we sign our names below as witnesses.</p>' +
+      '<div class="wit">' + [1,2].map(k => '<div><div class="line"></div><p class="cap">Witness ' + k + ' signature</p><div class="line"></div><p class="cap">Printed name</p><div class="line"></div><p class="cap">Residence address</p></div>').join("") + '</div></div>';
+  }).join("");
+}
+function willText(paras){
+  const fill = t => t.replace(/\u0000/g, "__________");
+  const nm = S.will.name || "__________";
+  return paras.map(x => {
+    if (x.title) return fill(x.title) + "\n";
+    if (x.h) return "\n" + x.h;
+    if (x.p) return fill(x.p);
+    return "\nI have signed this Will at its end on ______________, 20____.\n\n______________________________\n" + nm + ", Testator\n\nATTESTATION\nOn the date written above, " + nm + " signed this Will at its end in our presence (or acknowledged that signature to each of us) and declared to each of us that it is their Last Will and Testament. At their request, and in their presence and in the presence of each other, we sign our names below as witnesses.\n\n" +
+      [1,2].map(k => "Witness " + k + " signature: ______________________\nPrinted name: ______________________\nResidence address: ______________________").join("\n\n");
+  }).join("\n") + "\n";
+}
+function blanksLeft(paras){ return paras.reduce((a, x) => a + ((x.p || x.title || "").split(B).length - 1), 0); }
+function wfield(id, label, val, ph, hint){ return textField(id, label, val, ph, hint); }
+function renderWill(){
+  const root = $("#will-root");
+  if (!answered(S)) { root.innerHTML = emptyState("Will draft"); return; }
+  initWill(S);
+  const w = S.will, s = S;
+  const items = s.items.map((it, i) => ({ it, i })).filter(x => x.it);
+  const pp = s.pets.length ? petPhrase(s) : null;
+  root.innerHTML =
+    '<p class="eyebrow">Will draft</p><h2 style="font-size:clamp(30px,4vw,44px);margin:0">A simple New York will, in plain words</h2>' +
+    '<p class="lede">Fill in the blanks on the left and watch the draft update. It isn\'t a will until you sign it the New York way (steps below).</p>' +
+    '<div class="will-grid"><form class="wform" id="w-form" novalidate>' +
+      '<h3>You</h3>' + wfield("w-name", "Full legal name", w.name, "Maya Chen") + wfield("w-county", "County you live in", w.county, "Tompkins") +
+      '<h3>Executor</h3><p class="lede" style="font-size:15px">The person who wraps things up: pays final bills, closes accounts, hands things out.</p>' +
+      wfield("w-exec", "Executor", w.exec, "Jordan Lee") + wfield("w-exec2", "Backup executor", w.exec2, "Priya Chen") +
+      '<h3>Who gets everything else</h3>' + wfield("w-heir", "Main beneficiary", w.heir, "Full names, e.g., Jordan Lee") + wfield("w-heir2", "Backup beneficiary", w.heir2, "e.g., my parents, Ana and Luis Chen") +
+      (items.length ? '<h3>Specific gifts</h3>' + items.map(x => wfield("w-gift-" + x.i, "Who gets " + esc(itemPhrase(x.it)) + "?", (w.gifts || [])[x.i], "Full name")).join("") : "") +
+      (pp ? '<h3>Pets</h3>' + wfield("w-petWho", "Who takes " + esc(s.petName || ("your " + pp.type)) + "?", w.petWho, "Full name") + wfield("w-petMoney", "Money for their care", w.petMoney, "$2,000", "(optional)") : "") +
+      (s.kids === "minor" ? '<h3>Kids</h3>' + wfield("w-guardian", "Guardian if the other parent can't", w.guardian, "Full name") : "") +
+      (s.digital.length ? '<h3>Digital accounts</h3><label class="check" for="w-consent"><input type="checkbox" id="w-consent"' + (w.consent ? " checked" : "") + '><span>Let my executor see the content of my messages, emails and photos<small>Without this, New York law generally gives them only a list of who you messaged and when.</small></span></label>' +
+        '<div class="field"><label for="w-wishes">Wishes for specific accounts <span class="hint">(optional)</span></label><textarea id="w-wishes" placeholder="e.g., Memorialize my Instagram. Delete my TikTok. Give my photos to Jordan.">' + esc(w.wishes) + '</textarea></div>' : "") +
+    '</form><div class="doc-wrap"><div class="doc-bar"><span class="status" id="w-status"></span><button type="button" class="btn btn-solid btn-small" id="w-copy">Copy draft text</button></div>' +
+      '<div class="doc" id="w-doc" tabindex="0" aria-label="Will draft preview"></div>' +
+      '<div class="signing"><h3>Make it valid in New York</h3><ol>' +
+        '<li>Print it. Don\'t sign yet. <span class="cite">E-signed wills aren\'t valid here until Dec 12, 2027</span></li>' +
+        '<li>Find two adult witnesses who get nothing under the will. <span class="cite">A gift to a witness can be void · EPTL § 3-3.2</span></li>' +
+        '<li>Tell both witnesses, “This is my will.” <span class="cite">EPTL § 3-2.1(a)(3)</span></li>' +
+        '<li>Sign at the very end, in front of them. <span class="cite">EPTL § 3-2.1(a)(1)–(2)</span></li>' +
+        '<li>Each witness signs and writes their home address, within 30 days. Doing it all in one sitting is safest. <span class="cite">EPTL § 3-2.1(a)(4)</span></li>' +
+        '<li>Smart extra: sign a self-proving affidavit with your witnesses in front of a notary, so no one has to track them down later. <span class="cite">SCPA § 1406</span></li>' +
+        '<li>Keep the original somewhere safe and tell your executor where it is.</li>' +
+      '</ol></div></div></div>';
+  const form = $("#w-form");
+  const sync = () => {
+    const g = id => { const el = document.getElementById(id); return el ? el.value : undefined; };
+    ["name","county","exec","exec2","heir","heir2","petWho","petMoney","guardian","wishes"].forEach(k => { const val = g("w-" + k); if (val !== undefined) w[k] = val.trim(); });
+    w.gifts = w.gifts || [];
+    items.forEach(x => { const val = g("w-gift-" + x.i); if (val !== undefined) w.gifts[x.i] = val.trim(); });
+    const c = document.getElementById("w-consent"); if (c) w.consent = c.checked;
+    save(); paintWill();
+  };
+  form.addEventListener("input", sync);
+  form.addEventListener("change", sync);
+  form.addEventListener("submit", e => e.preventDefault());
+  $("#w-copy").addEventListener("click", () => {
+    const text = willText(willParas(S));
+    const btn = $("#w-copy");
+    const done = msg => { btn.textContent = msg; setTimeout(() => { btn.textContent = "Copy draft text"; }, 2200); };
+    try {
+      navigator.clipboard.writeText(text).then(() => done("Copied"), () => fallbackSelect(done));
+    } catch (e) { fallbackSelect(done); }
+  });
+  paintWill();
+}
+function fallbackSelect(done){
+  const doc = $("#w-doc");
+  const r = document.createRange(); r.selectNodeContents(doc);
+  const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+  done("Selected. Press Ctrl+C / ⌘C");
+}
+function paintWill(){
+  const paras = willParas(S);
+  $("#w-doc").innerHTML = willHTML(paras);
+  const left = blanksLeft(paras);
+  $("#w-status").textContent = left ? left + " blank" + (left === 1 ? "" : "s") + " left to fill" : "All blanks filled. Next: sign it the New York way.";
+}
+
+/* ---------- plan checkbox, demo, reset, router ---------- */
+document.addEventListener("change", e => {
+  const id = e.target && e.target.getAttribute && e.target.getAttribute("data-done");
+  if (id) { S.done[id] = e.target.checked; save(); renderPlan(); const el = document.getElementById("done-" + id); if (el) el.focus(); }
+});
+function loadDemo(){
+  S = Object.assign(blank(), JSON.parse(JSON.stringify(MAYA)));
+  S.step = STEPS.length - 1;
+  save();
+  if (location.hash === "#defaults") route(); else location.hash = "#defaults";
+}
+document.addEventListener("click", e => {
+  if (e.target.closest("#btn-demo") || e.target.closest("[data-demo]")) loadDemo();
+  if (e.target.closest("#btn-decide") && !answered(S)) { S.step = 0; save(); }
+});
+let resetArmed = false;
+$("#btn-reset").addEventListener("click", () => {
+  const b = $("#btn-reset");
+  if (!resetArmed) { resetArmed = true; b.textContent = "Click again to erase your answers"; setTimeout(() => { resetArmed = false; b.textContent = "Start over"; }, 3500); return; }
+  resetArmed = false; b.textContent = "Start over";
+  S = blank(); save();
+  if (location.hash === "#start" || !location.hash) route(); else location.hash = "#start";
+});
+
+const VIEWS = ["start","questions","defaults","plan","will"];
+function route(){
+  let view = (location.hash || "#start").slice(1);
+  if (VIEWS.indexOf(view) < 0) view = "start";
+  VIEWS.forEach(x => { document.getElementById("view-" + x).hidden = x !== view; });
+  $$(".nav a").forEach(a => a.setAttribute("aria-current", a.getAttribute("href") === "#" + view ? "page" : "false"));
+  if (view === "start") schedule(); else clearTimeout(rotor.timer);
+  if (view === "questions") renderStep();
+  if (view === "defaults") renderDefaults();
+  if (view === "plan") renderPlan();
+  if (view === "will") renderWill();
+  window.scrollTo(0, 0);
+}
+window.addEventListener("hashchange", route);
+
+initRotor();
+initQuestions();
+route();
+
+// exposed for testing
+window.__uyd = { intestacy, surrogate, medStatus, heirStatus, buildDefaults, buildPlan, willParas, willText, blank, MAYA };
+})();
+</script>
+</body>
+</html>

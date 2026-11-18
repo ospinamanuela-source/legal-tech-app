@@ -1,0 +1,34 @@
+# Unless You Do — project brief (Legal Tech final project)
+
+## Problem framing
+- **POV:** Young adults like Maya have more to leave and more to decide than they think: photos, messages, accounts, even a 401(k). They don't see it as "property," so by default it's locked away or handled by rules they never chose.
+- **HMW:** How might we help young adults who think they have "nothing to leave" discover what they really have, from their 401(k) to their camera roll, and decide who gets it, so that the people they care about aren't left out or locked out?
+- **Access angle:** The barrier isn't price (FreeWill is free). It's procrastination and "I don't have enough assets" (Caring.com 2025: 45% procrastination, 27% not enough assets).
+
+## Persona
+Maya, 24, first full-time job in NYC, lives with boyfriend Jordan (not married), has a cat (Mochi), enrolled in 401(k) and work life insurance without reading the forms, thinks wills are "for rich old people."
+
+## Design principles
+Embed, don't disguise. Lead with love not loss ("Who gets your photos?"). Quick wins first (2-minute legacy settings). Curiosity, not fear. Make it social (name "your person").
+
+## App flow (v1)
+1. Landing: rotating "Who ___?" prompts → final frame "Who decides all this? Right now, New York law. Unless you do." → **You decide**
+2. Seven quick questions (relationship, family, pets/special items, money, digital accounts, who gets your stuff, who talks to your doctors)
+3. "What happens by default": your choice vs. New York's default, with status and statute for each
+4. Right-sized plan: Google/Apple/Meta legacy settings, account list, beneficiary forms, health care proxy, will, organ donation
+5. Simple NY will draft with live preview, copy button, signing checklist
+
+## New York rules encoded
+- **Intestacy — EPTL § 4-1.1:** spouse + kids → spouse $50,000 + ½, kids rest; spouse only → all; kids → all; then parents, siblings, more distant relatives, then the State. Unmarried partners get nothing.
+- **Medical decisions without a proxy — PHL § 2994-d (FHCDA):** guardian → spouse or domestic partner → adult child → parent → adult sibling → close friend. "Domestic partner" is defined in PHL § 2994-a.
+- **Health care proxy:** any adult; two adult witnesses (agent can't witness); no lawyer or notary.
+- **Digital assets — EPTL Art. 13-A:** platform online tool > will > terms of service; without consent, fiduciary gets the catalogue (who/when), not content.
+- **Beneficiary forms** control 401(k) and life insurance, not the will.
+- **Will execution — EPTL § 3-2.1:** sign at end; sign/acknowledge before each witness; declare it's your will; two witnesses sign with addresses within 30 days. Gift to a witness can be void (EPTL § 3-3.2). Self-proving affidavit: SCPA § 1406.
+- **E-wills:** NY Electronic Wills Act signed Dec 2025, effective Dec 12, 2027 (as amended Feb 2026); e-wills must be filed with the court system within 30 days.
+- **Pets:** property; pet trusts allowed (EPTL § 7-8.1).
+
+## Open items
+- Test landing headlines with 4–5 classmates (which would they tap?)
+- Swap illustrated backgrounds for real photos if wanted
+- Have a T&E professor or practitioner sanity-check the will template
