@@ -217,6 +217,21 @@ details li{margin:4px 0}
 .review-h{font-size:18px;margin:26px 0 0}
 @media (max-width: 480px){ .sumlist > div{grid-template-columns:1fr;gap:2px} }
 
+/* Your will, explained */
+.jump{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 6px}
+.chipbtn{font:inherit;font-size:14px;font-weight:600;background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:6px 12px;cursor:pointer;color:var(--ink)}
+.chipbtn:hover{border-color:var(--ink)}
+.why-list{display:grid;gap:14px;margin-top:18px}
+.wcard{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--accent);border-radius:18px;padding:20px 24px;scroll-margin-top:84px}
+.wcard h3{font-size:24px;margin:0 0 6px}
+.wcard h4{font-family:var(--font-body);font-size:13px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:16px 0 2px}
+.wcard p{margin:0}
+.wnum{font-family:var(--font-display);font-weight:800;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin:0 0 4px !important}
+.wsay{font-weight:600;font-size:18px;line-height:1.45}
+.wyours{background:var(--paper);border-radius:12px;padding:10px 14px;margin-top:12px !important;font-size:15.5px}
+.doc .why-btn{font-family:var(--font-body);font-size:12.5px;letter-spacing:0;font-weight:600;margin-left:8px}
+@media print{.topbar,.foot,.jump,.next-row,.why-btn{display:none !important}}
+
 /* Empty state + footer */
 .empty{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:30px}
 .empty h2{margin:0 0 6px;font-size:30px}
@@ -259,6 +274,7 @@ details li{margin:4px 0}
       <a href="#plan">Your plan</a>
       <a href="#intake">Will intake</a>
       <a href="#will">Will draft</a>
+      <a href="#why">Your will explained</a>
     </nav>
   </div>
 </header>
@@ -319,6 +335,11 @@ details li{margin:4px 0}
   <!-- WILL -->
   <section class="view" id="view-will" hidden aria-label="Will draft">
     <div class="wrap" id="will-root"></div>
+  </section>
+
+  <!-- WHY (capstone) -->
+  <section class="view" id="view-why" hidden aria-label="Your will explained">
+    <div class="wrap narrow" id="why-root"></div>
   </section>
 </main>
 
@@ -853,22 +874,12 @@ function factsStepHTML(i){
       ftext("custodian", "Custodian", "Full name") + ftext("custodian2", "Backup custodian", "Full name", "(optional)") + '</div>';
 }
 function reviewHTML(){
-  const kids = fv(S, "children").split(/\n+/).map(x => x.trim()).filter(Boolean);
-  const row = (k, v) => '<div><dt>' + esc(k) + '</dt><dd>' + esc(v) + '</dd></div>';
   const f = S.intake.f, a = S.intake.a;
   const notes = [];
   if (f.execNY === "no") notes.push("Your executor lives outside New York, which can add requirements in court. Ask a lawyer to confirm.");
   if (a.jointAccts === "yes") notes.push("Your will doesn't control joint accounts or accounts with a named beneficiary. Those go to whoever is on the account or form.");
   notes.push("If you marry, divorce, or have a child after you sign, come back and review your will.");
-  return '<dl class="sumlist">' +
-    row("Name", fv(S, "fullName")) +
-    row("Home", fv(S, "street") + ", " + fv(S, "city") + ", " + fv(S, "county") + " County, NY") +
-    row("Marital status", S.rel === "married" ? "Married to " + fv(S, "spouseName") : "Not married") +
-    row("Children", kids.length ? kids.join("\n") : "None") +
-    row("Executor", fv(S, "exec") + (f.execNY === "no" ? " (lives outside New York)" : "") + (hasF(S, "exec2") ? "\nBackup: " + fv(S, "exec2") : "")) +
-    (S.kids === "minor" ? row("Guardian", fv(S, "guardian") + (hasF(S, "guardian2") ? "\nBackup: " + fv(S, "guardian2") : "")) : "") +
-    (f.minorBenef === "yes" ? row("Custodian for under 21", fv(S, "custodian") + (hasF(S, "custodian2") ? "\nBackup: " + fv(S, "custodian2") : "")) : "") +
-    '</dl><h3 class="review-h">Things to know</h3><ul>' + notes.map(n => '<li>' + esc(n) + '</li>').join("") + '</ul>';
+  return factsDL(S) + '<h3 class="review-h">Things to know</h3><ul>' + notes.map(n => '<li>' + esc(n) + '</li>').join("") + '</ul>';
 }
 function stopHTML(bl){
   return '<div class="stop"><p class="eyebrow">Will intake</p><h2 id="i-stop-title" tabindex="-1">A basic will probably isn\'t the right fit for you</h2>' +
@@ -917,7 +928,6 @@ function readIntake(){
     else if (el.name.indexOf("f-") === 0) S.intake.f[el.name.slice(2)] = el.value;
   });
   $$('input[type="text"], textarea', form).forEach(el => { if (el.id.indexOf("f-") === 0) S.intake.f[el.id.slice(2)] = el.value.trim(); });
-  S.will = {};               // intake answers feed the will, so rebuild its defaults next time
   save();
 }
 function initIntake(){
@@ -944,112 +954,224 @@ function initIntake(){
     const fix = e.target.closest("[data-fix]");
     if (fix) {
       const k = KO.filter(x => x.id === fix.getAttribute("data-fix"))[0];
-      if (k) { delete S.intake.a[k.id]; S.intake.step = k.step; S.will = {}; save(); renderIntake(); const t = document.getElementById("i-title"); if (t) t.focus(); window.scrollTo(0, 0); }
+      if (k) { delete S.intake.a[k.id]; S.intake.step = k.step; save(); renderIntake(); const t = document.getElementById("i-title"); if (t) t.focus(); window.scrollTo(0, 0); }
     }
   });
 }
 
-/* ---------- will draft ---------- */
+/* ---------- will template (follows the "New York Basic Will" draft, driven by the intake) ---------- */
+// Facts (name, address, family, executor, guardian, custodian) come from the intake and live in S.intake.f.
+// Choices that only matter here (backup beneficiary, gifts, pets, digital accounts, affidavit) live in S.will.
+// The pets and digital-assets articles are not in the Basic Will draft. They are carried over from v1 of this app and still need attorney review.
 const B = "\u0000"; // marks a blank
 const v = (x) => (x && String(x).trim()) ? String(x).trim() : B;
-const ORD = ["FIRST","SECOND","THIRD","FOURTH","FIFTH","SIXTH","SEVENTH","EIGHTH","NINTH","TENTH"];
+const ROMAN = ["I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII","XIII"];
+const NUMW = ["no","one","two","three","four","five","six","seven","eight","nine","ten"];
+const ART_TITLE = { family:"My Family", debts:"Debts, Expenses, and Taxes", tangible:"Tangible Personal Property", gifts:"Specific Gifts", pets:"My Pets",
+  digital:"Digital Assets", residuary:"Residuary Estate", minors:"Property for Beneficiaries Under Age 21", executor:"Executor",
+  guardian:"Guardian for Minor Children", survivorship:"Survivorship and Definitions", general:"General Provisions" };
+const isMarried = s => s.rel === "married";
+const childLines = s => fv(s, "children").split(/\n+/).map(x => x.trim()).filter(Boolean);
+const who = (x, fb) => (x && String(x).trim()) ? String(x).trim() : fb;
+function itemPhrase(item){ return /^(my|the|a|an)\s/i.test(item) ? item : "my " + item; }
 function initWill(s){
-  if (s.will && s.will.init) return;
-  const unmarried = s.rel === "partner" || s.rel === "dating";
-  let heir = "";
-  if (s.heir === "partner") heir = s.partner;
-  else if (s.heir === "friend" || s.heir === "cause" || s.heir === "split") heir = s.heirName;
-  const f = s.intake.f;   // the intake already collected these, so start the draft with them
-  s.will = { init:true, name:f.fullName || s.name, county:f.county || "", exec: f.exec || (s.heir === "partner" ? s.partner : (s.heir === "friend" ? s.heirName : "")), exec2:f.exec2 || "",
-    heir, heir2:"", gifts:s.items.map(() => ""), petWho: s.heir === "partner" ? s.partner : "", petMoney:"", guardian:f.guardian || "", consent:false, wishes:"" };
+  if (s.will && s.will.init && "alt" in s.will) return;
+  // Only prefill the beneficiary when there's no spouse or child: then it's who gets everything. Otherwise it's a backup, and the spouse can't be their own backup.
+  let alt = "";
+  if (residVariant(s) === "C") {
+    if (s.heir === "partner") alt = s.partner;
+    else if (s.heir === "friend" || s.heir === "cause" || s.heir === "split") alt = s.heirName;
+  }
+  s.will = { init:true, alt, shares:"equal shares", gifts:s.items.map(() => ""), xDesc:"", xWho:"",
+    petWho: s.heir === "partner" ? s.partner : "", petMoney:"", consent:false, wishes:"", affidavit:false };
   save();
 }
-function itemPhrase(item){ return /^(my|the|a|an)\s/i.test(item) ? item : "my " + item; }
+// Who gets "everything else": A married, B unmarried with children, C neither
+const residVariant = s => isMarried(s) ? "A" : s.kids !== "none" ? "B" : "C";
+function giftList(s){
+  const w = s.will, g = w.gifts || [], out = [];
+  s.items.forEach((it, i) => { if (it) out.push({ what: itemPhrase(it), who: g[i] }); });
+  if (w.xDesc && w.xDesc.trim()) out.push({ what: w.xDesc.trim(), who: w.xWho });
+  return out;
+}
+// The numbered articles this person's will includes, in order. Optional ones drop out and the numbering closes up.
+function articlePlan(s){
+  const p = ["family", "debts", "tangible"];
+  if (giftList(s).length) p.push("gifts");
+  if (s.pets.length) p.push("pets");
+  if (s.digital.length) p.push("digital");
+  p.push("residuary");
+  if (s.intake.f.minorBenef === "yes") p.push("minors");
+  p.push("executor");
+  if (s.kids === "minor") p.push("guardian");
+  p.push("survivorship", "general");
+  return p;
+}
+const artLabel = (s, key) => { const i = articlePlan(s).indexOf(key); return i < 0 ? "" : "Article " + ROMAN[i]; };
+
+const ART_TEXT = {
+  family: s => {
+    const o = [];
+    o.push(isMarried(s) ? "I am married to " + v(fv(s, "spouseName")) + " (“my spouse”)." : "I am not married.");
+    if (s.kids !== "none") {
+      const kids = childLines(s), n = kids.length;
+      o.push("I have " + (n ? (NUMW[n] || n) : B) + " " + (n === 1 ? "child" : "children") + ": " + (n ? kids.join("; ") : B) + ". References in this Will to “my children” include " + (n === 1 ? "this child" : "these children") + " and any child later born to or adopted by me.");
+    } else o.push("I have no children.");
+    return o;
+  },
+  debts: () => ["I direct my Executor to pay from my residuary estate my legally enforceable debts, the expenses of my funeral and burial, and the costs of administering my estate. Any estate or inheritance taxes shall be paid and apportioned as provided by New York law, except as this Will states otherwise."],
+  tangible: s => {
+    const w = s.will, mk = isMarried(s), kd = s.kids !== "none";
+    const o = ["I give all my tangible personal property, such as furniture, jewelry, vehicles, and household goods, but not money or property used in a business, as follows:"];
+    if (mk) o.push("to my spouse, if my spouse survives me;");
+    if (kd) o.push((mk ? "otherwise, " : "") + "to my children who survive me, to be divided among them as they agree, or if they cannot agree, as my Executor decides in a fair and equal manner;");
+    const lead = mk && kd ? "and if neither my spouse nor any of my children survives me, " : mk ? "and if my spouse does not survive me, " : kd ? "and if none of my children survives me, " : "";
+    o.push(lead + "to " + v(w.alt) + ".");
+    return o;
+  },
+  gifts: s => giftList(s).map(g => "I give " + g.what + " to " + v(g.who) + ", if that person survives me by thirty (30) days. If that person does not survive me by thirty days, this gift lapses and becomes part of my residuary estate."),
+  pets: s => {
+    const w = s.will, pp = petPhrase(s);
+    const pet = s.petName ? "my " + (pp.type === "pets" ? "pet" : pp.type) + " " + s.petName : "my " + pp.type;
+    return ["I give " + pet + ", and any other animals I own at my death, to " + v(w.petWho) + ", if " + v(w.petWho) + " survives me and is willing to care for them." +
+      (w.petMoney ? " I also give " + w.petMoney + " to " + v(w.petWho) + ", which I ask (but do not require) be used for their care." : "") +
+      " If " + v(w.petWho) + " cannot take them, I ask my Executor to find them a caring home."];
+  },
+  digital: s => {
+    const w = s.will, o = ["I authorize my Executor to access, manage, download, memorialize or close my digital accounts and digital assets.",
+      w.consent
+        ? "Under Article 13-A of the New York Estates, Powers and Trusts Law, I consent to the disclosure of the content of my electronic communications, such as my messages, emails and stored photos, to my Executor."
+        : "I do not consent to the disclosure of the content of my electronic communications, such as the text of my messages and emails, to my Executor.",
+      "Any direction I have given using a platform's online tool controls over this Will, as New York law provides."];
+    if (w.wishes) o.push("My wishes for specific accounts: " + w.wishes);
+    return o;
+  },
+  residuary: s => {
+    const w = s.will, vr = residVariant(s);
+    const o = ["I give all the rest of my property, of every kind and wherever located (my “residuary estate”), as follows:"];
+    if (vr === "A") o.push("To my spouse, if my spouse survives me by thirty (30) days. If my spouse does not, to my descendants who survive me, per stirpes.");
+    else if (vr === "B") o.push("To my descendants who survive me, per stirpes.");
+    else o.push("To " + v(w.alt) + " in these shares: " + v(w.shares) + ". If none survives me, to my heirs at law, determined under New York law as if I had died on the date of my death, unmarried.");
+    if (vr !== "C") o.push("“Per stirpes” means that if one of my children does not survive me, that child's share goes to that child's descendants who survive me, divided among them by branch.");
+    return o;
+  },
+  minors: s => ["If any beneficiary under this Will is under age twenty-one (21) when entitled to receive property, I direct my Executor to transfer that property to " + v(fv(s, "custodian")) + " or, if that person cannot or will not serve, to " + v(fv(s, "custodian2")) + ", as custodian for the beneficiary under the New York Uniform Transfers to Minors Act, to be held until the beneficiary reaches age twenty-one (21)."],
+  executor: s => ["I name " + v(fv(s, "exec")) + " as Executor of this Will. If that person cannot or will not serve, I name " + v(fv(s, "exec2")) + ". No Executor named here need post a bond or other security. My Executor has all powers that New York law gives to executors and trustees, including the power to sell, lease, or mortgage any property of my estate, to pay debts, and to settle claims, without needing a court order."],
+  guardian: s => ["If, when I die, a child of mine is under eighteen (18) and has no surviving parent able to care for that child, I nominate " + v(fv(s, "guardian")) + " as guardian of that child's person. If that person cannot or will not serve, I nominate " + v(fv(s, "guardian2")) + "."],
+  survivorship: () => ["A person who does not survive me by thirty (30) days is treated for all purposes of this Will as having died before me. Adopted children and children born outside of marriage are treated the same as all other children."],
+  general: () => ["This Will is governed by the laws of the State of New York. If any part of this Will is held invalid, the rest remains in effect. Headings are for convenience only and do not affect meaning. Words in the singular include the plural, and the reverse."]
+};
+
 function willParas(s){
   const w = s.will, out = [];
-  let n = 0;
-  const art = (h) => out.push({ h: ORD[n++] + ": " + h });
-  const p = (t) => out.push({ p: t });
-  out.push({ title: "LAST WILL AND TESTAMENT OF " + (w.name ? w.name.toUpperCase() : B) });
-  p("I, " + v(w.name) + ", of " + v(w.county) + " County, New York, declare this to be my Last Will and Testament. I revoke all wills and codicils I have made before.");
-  art("EXECUTOR");
-  p("I appoint " + v(w.exec) + " as Executor of this Will. If " + v(w.exec) + " does not survive me, or is unable or unwilling to serve, I appoint " + v(w.exec2) + " as Executor. No Executor named in this Will shall be required to post a bond.");
-  const items = s.items.map((it, i) => ({ it, who: (w.gifts || [])[i] })).filter(x => x.it);
-  if (items.length) {
-    art("SPECIFIC GIFTS");
-    items.forEach(x => p("I give " + itemPhrase(x.it) + " to " + v(x.who) + ", if " + v(x.who) + " survives me by 30 days. If not, this gift becomes part of my residuary estate."));
+  const p = t => out.push({ p: t });
+  const name = fv(s, "fullName");
+  out.push({ title: "LAST WILL AND TESTAMENT OF " + (name ? name.toUpperCase() : B) });
+  p("I, " + v(name) + ", residing at " + v(fv(s, "street")) + ", " + v(fv(s, "city")) + ", County of " + v(fv(s, "county")) + ", State of New York, declare this to be my Last Will and Testament. I revoke all wills and codicils I have made before this one.");
+  articlePlan(s).forEach((key, i) => {
+    out.push({ h: "ARTICLE " + ROMAN[i] + " — " + ART_TITLE[key], key });
+    ART_TEXT[key](s).forEach(p);
+  });
+  // signature and attestation (signing details are filled in by hand at the ceremony)
+  const city = fv(s, "city").trim();
+  p("IN WITNESS WHEREOF, I have signed this Will, consisting of ______ pages including the signature page, on ______________, at " + (city || B) + ", New York.");
+  out.push({ line: (name || B) + ", Testator" });
+  out.push({ h: "ATTESTATION CLAUSE", key: "signing" });
+  p("The foregoing instrument, consisting of ______ pages including this page, was on the date written above signed by " + v(name) + " in our presence and declared by the Testator to us, the undersigned, to be the Testator's Last Will and Testament. At the Testator's request, and in the Testator's presence and in the presence of each other, we have signed our names below as attesting witnesses. Each of us believes the Testator to be of sound mind and memory and under no restraint or undue influence.");
+  out.push({ wits: true });
+  if (w.affidavit) {
+    out.push({ h: "AFFIDAVIT OF ATTESTING WITNESSES", key: "affidavit" });
+    p("STATE OF NEW YORK, COUNTY OF ______________, ss.:");
+    p("______________________ and ______________________, being duly sworn, each state:");
+    p("1. We are the attesting witnesses to the instrument dated ______________, which is the Last Will and Testament of " + v(name) + " (the “Will”). I, ______________________, reside at ______________________. I, ______________________, reside at ______________________.");
+    p("2. (Check one.) ☐ We were present and saw the Testator sign the Will at the end, in our presence. ☐ The Testator acknowledged to each of us that the signature on the Will was the Testator's.");
+    p("3. The Testator declared to each of us that the instrument was the Testator's Last Will and Testament and asked us to act as witnesses.");
+    p("4. At the Testator's request, and in the Testator's presence and in each other's presence, we signed our names as attesting witnesses. We did so at the same ceremony.");
+    p("5. When the Testator signed, the Testator appeared to us to be at least eighteen years old, of sound mind, memory, and understanding, and not under any restraint, duress, or undue influence.");
+    p("6. Each of us can read, write, and understand English, and we believe the Will to be genuine and properly executed.");
+    out.push({ line: "Witness 1 printed name and signature" });
+    out.push({ line: "Witness 2 printed name and signature" });
+    p("Sworn to before me on ______________");
+    out.push({ line: "Notary Public, State of New York. Registration No. ____________; commission expires ____________" });
   }
-  if (s.pets.length) {
-    const pp = petPhrase(s);
-    const pet = s.petName ? "my " + (pp.type === "pets" ? "pet" : pp.type) + " " + s.petName : "my " + pp.type;
-    art("MY PETS");
-    p("I give " + pet + ", and any other animals I own at my death, to " + v(w.petWho) + ", if " + v(w.petWho) + " survives me and is willing to care for them." +
-      (w.petMoney ? " I also give " + w.petMoney + " to " + v(w.petWho) + ", which I ask (but do not require) be used for their care." : "") +
-      " If " + v(w.petWho) + " cannot take them, I ask my Executor to find them a caring home.");
-  }
-  if (s.kids === "minor") {
-    art("GUARDIAN");
-    p("If my children's other parent does not survive me or cannot serve, I appoint " + v(w.guardian) + " as guardian of the person and property of each of my children who is under 18.");
-  }
-  if (s.digital.length) {
-    art("DIGITAL ASSETS");
-    p("I authorize my Executor to access, manage, download, memorialize or close my digital accounts and digital assets.");
-    p(w.consent
-      ? "Under Article 13-A of the New York Estates, Powers and Trusts Law, I consent to the disclosure of the content of my electronic communications, such as my messages, emails and stored photos, to my Executor."
-      : "I do not consent to the disclosure of the content of my electronic communications, such as the text of my messages and emails, to my Executor.");
-    p("Any direction I have given using a platform's online tool controls over this Will, as New York law provides.");
-    if (w.wishes) p("My wishes for specific accounts: " + w.wishes);
-  }
-  art("EVERYTHING ELSE");
-  p("I give all the rest of my property, wherever located (my “residuary estate”), to the following, in equal shares if more than one: " + v(w.heir) + ". Anyone named here who does not survive me by 30 days is treated as having died before me, and their share goes to the others named. If none of them survive me by 30 days, I give my residuary estate to " + v(w.heir2) + ".");
-  out.push({ sig:true });
   return out;
 }
 function willHTML(paras){
   const fill = t => esc(t).replace(/\u0000/g, '<span class="blank">________</span>');
-  const nm = S.will.name ? esc(S.will.name) : '<span class="blank">________</span>';
   return paras.map(x => {
     if (x.title) return '<h3>' + fill(x.title) + '</h3>';
-    if (x.h) return '<h4>' + esc(x.h) + '</h4>';
+    if (x.h) return '<h4>' + esc(x.h) + (x.key ? ' <button type="button" class="linkish why-btn" data-why="' + x.key + '">Why is this here?</button>' : '') + '</h4>';
     if (x.p) return '<p>' + fill(x.p) + '</p>';
-    return '<div class="sig"><p>I have signed this Will at its end on ______________, 20____.</p><div class="line"></div><p class="cap">' + nm + ', Testator</p>' +
-      '<h4>ATTESTATION</h4><p>On the date written above, ' + nm + ' signed this Will at its end in our presence (or acknowledged that signature to each of us) and declared to each of us that it is their Last Will and Testament. At their request, and in their presence and in the presence of each other, we sign our names below as witnesses.</p>' +
-      '<div class="wit">' + [1,2].map(k => '<div><div class="line"></div><p class="cap">Witness ' + k + ' signature</p><div class="line"></div><p class="cap">Printed name</p><div class="line"></div><p class="cap">Residence address</p></div>').join("") + '</div></div>';
+    if (x.line) return '<div class="sig"><div class="line"></div><p class="cap">' + fill(x.line) + '</p></div>';
+    if (x.wits) return '<div class="wit">' + [1,2].map(k => '<div><div class="line"></div><p class="cap">Witness ' + k + ' signature</p><div class="line"></div><p class="cap">Printed name</p><div class="line"></div><p class="cap">Residing at</p></div>').join("") + '</div>';
+    return "";
   }).join("");
 }
 function willText(paras){
   const fill = t => t.replace(/\u0000/g, "__________");
-  const nm = S.will.name || "__________";
   return paras.map(x => {
     if (x.title) return fill(x.title) + "\n";
     if (x.h) return "\n" + x.h;
     if (x.p) return fill(x.p);
-    return "\nI have signed this Will at its end on ______________, 20____.\n\n______________________________\n" + nm + ", Testator\n\nATTESTATION\nOn the date written above, " + nm + " signed this Will at its end in our presence (or acknowledged that signature to each of us) and declared to each of us that it is their Last Will and Testament. At their request, and in their presence and in the presence of each other, we sign our names below as witnesses.\n\n" +
-      [1,2].map(k => "Witness " + k + " signature: ______________________\nPrinted name: ______________________\nResidence address: ______________________").join("\n\n");
+    if (x.line) return "\n______________________________\n" + fill(x.line);
+    if (x.wits) return "\n" + [1,2].map(k => "Witness " + k + " signature: ______________________\nPrinted name: ______________________\nResiding at: ______________________").join("\n\n");
+    return "";
   }).join("\n") + "\n";
 }
-function blanksLeft(paras){ return paras.reduce((a, x) => a + ((x.p || x.title || "").split(B).length - 1), 0); }
+function blanksLeft(paras){ return paras.reduce((a, x) => a + ((x.p || x.title || x.line || "").split(B).length - 1), 0); }
 function wfield(id, label, val, ph, hint){ return textField(id, label, val, ph, hint); }
+
+function factsDL(s){
+  const f = s.intake.f, kids = childLines(s);
+  const row = (k, val) => '<div><dt>' + esc(k) + '</dt><dd>' + esc(val) + '</dd></div>';
+  const bk = key => hasF(s, key) ? "\nBackup: " + fv(s, key) : "";
+  return '<dl class="sumlist">' +
+    row("Name", fv(s, "fullName")) +
+    row("Home", fv(s, "street") + ", " + fv(s, "city") + ", " + fv(s, "county") + " County, NY") +
+    row("Marital status", isMarried(s) ? "Married to " + fv(s, "spouseName") : "Not married") +
+    row("Children", kids.length ? kids.join("\n") : "None") +
+    row("Executor", fv(s, "exec") + (f.execNY === "no" ? " (lives outside New York)" : "") + bk("exec2")) +
+    (s.kids === "minor" ? row("Guardian", fv(s, "guardian") + bk("guardian2")) : "") +
+    (f.minorBenef === "yes" ? row("Custodian for under 21", fv(s, "custodian") + bk("custodian2")) : "") +
+    '</dl>';
+}
+function willNotices(s){
+  const n = [], f = s.intake.f, a = s.intake.a, vr = residVariant(s);
+  if (f.execNY === "no") n.push("Your executor lives outside New York, which can add court requirements. A lawyer should confirm.");
+  if (a.jointAccts === "yes") n.push("Most of what you own passes outside your will, through joint accounts and named beneficiaries. This will doesn't control those.");
+  if (s.heir) {
+    const said = "Earlier you picked “" + heirLabel(s) + "” to get your things. ";
+    if (vr === "A" && s.heir !== "partner") n.push(said + "With a spouse, this basic will leaves everything else to your spouse first. If you want a different split, that's a question for a lawyer.");
+    if (vr === "B" && s.heir !== "kids") n.push(said + "With children and no spouse, this basic will leaves everything else to your children. If you want a different split, that's a question for a lawyer.");
+  }
+  return n;
+}
 function renderWill(){
   const root = $("#will-root");
   if (!answered(S)) { root.innerHTML = emptyState("Will draft"); return; }
   initWill(S);
-  const w = S.will, s = S;
-  const items = s.items.map((it, i) => ({ it, i })).filter(x => x.it);
+  const w = S.will, s = S, vr = residVariant(s);
   const pp = s.pets.length ? petPhrase(s) : null;
+  const items = s.items.map((it, i) => ({ it, i })).filter(x => x.it);
+  const notices = willNotices(s);
   root.innerHTML =
     '<p class="eyebrow">Will draft</p><h2 style="font-size:clamp(30px,4vw,44px);margin:0">A simple New York will, in plain words</h2>' +
-    '<p class="lede">Fill in the blanks on the left and watch the draft update. It isn\'t a will until you sign it the New York way (steps below).</p>' +
+    '<p class="lede">Your intake answers are already in the draft. Fill in the last few choices on the left and watch it update. It isn\'t a will until you sign it the New York way (steps below).</p>' +
     '<div class="will-grid"><form class="wform" id="w-form" novalidate>' +
-      '<h3>You</h3>' + wfield("w-name", "Full legal name", w.name, "Maya Chen") + wfield("w-county", "County you live in", w.county, "Tompkins") +
-      '<h3>Executor</h3><p class="lede" style="font-size:15px">The person who wraps things up: pays final bills, closes accounts, hands things out.</p>' +
-      wfield("w-exec", "Executor", w.exec, "Jordan Lee") + wfield("w-exec2", "Backup executor", w.exec2, "Priya Chen") +
-      '<h3>Who gets everything else</h3>' + wfield("w-heir", "Main beneficiary", w.heir, "Full names, e.g., Jordan Lee") + wfield("w-heir2", "Backup beneficiary", w.heir2, "e.g., my parents, Ana and Luis Chen") +
-      (items.length ? '<h3>Specific gifts</h3>' + items.map(x => wfield("w-gift-" + x.i, "Who gets " + esc(itemPhrase(x.it)) + "?", (w.gifts || [])[x.i], "Full name")).join("") : "") +
+      '<h3>From your intake</h3>' + factsDL(s) + '<p class="lede" style="font-size:15px;margin-top:10px"><button type="button" class="linkish" data-edit-intake>Change these in the intake</button></p>' +
+      notices.map(t => '<p class="notice">' + esc(t) + '</p>').join("") +
+      (vr === "C"
+        ? '<h3>Who gets everything</h3><p class="lede" style="font-size:15px">With no spouse or children, you choose who receives your belongings and everything else.</p>' +
+          wfield("w-alt", "Name(s), with relationship", w.alt, "e.g., Jordan Lee, my partner") + wfield("w-shares", "In what shares?", w.shares, "equal shares", "(if more than one person)")
+        : '<h3>Your backup person</h3><p class="lede" style="font-size:15px">Who gets your belongings if your ' + (isMarried(s) ? "spouse" : "children") + (isMarried(s) && s.kids !== "none" ? " and children" : "") + " can't?</p>" +
+          wfield("w-alt", "Backup beneficiary", w.alt, "e.g., my sister, Priya Chen")) +
+      (items.length ? '<h3>Specific gifts</h3>' + items.map(x => wfield("w-gift-" + x.i, "Who gets " + esc(itemPhrase(x.it)) + "?", (w.gifts || [])[x.i], "Full name and relationship")).join("") : "") +
+      '<h3>Another specific gift <span class="hint" style="font-weight:500;color:var(--muted)">(optional)</span></h3>' +
+      wfield("w-xDesc", "What", w.xDesc, "e.g., $5,000, or my watch") + wfield("w-xWho", "To whom", w.xWho, "Full name and relationship") +
       (pp ? '<h3>Pets</h3>' + wfield("w-petWho", "Who takes " + esc(s.petName || ("your " + pp.type)) + "?", w.petWho, "Full name") + wfield("w-petMoney", "Money for their care", w.petMoney, "$2,000", "(optional)") : "") +
-      (s.kids === "minor" ? '<h3>Kids</h3>' + wfield("w-guardian", "Guardian if the other parent can't", w.guardian, "Full name") : "") +
       (s.digital.length ? '<h3>Digital accounts</h3><label class="check" for="w-consent"><input type="checkbox" id="w-consent"' + (w.consent ? " checked" : "") + '><span>Let my executor see the content of my messages, emails and photos<small>Without this, New York law generally gives them only a list of who you messaged and when.</small></span></label>' +
         '<div class="field"><label for="w-wishes">Wishes for specific accounts <span class="hint">(optional)</span></label><textarea id="w-wishes" placeholder="e.g., Memorialize my Instagram. Delete my TikTok. Give my photos to Jordan.">' + esc(w.wishes) + '</textarea></div>' : "") +
+      '<h3>Self-proving affidavit</h3><label class="check" for="w-affidavit"><input type="checkbox" id="w-affidavit"' + (w.affidavit ? " checked" : "") + '><span>Add a witness affidavit page<small>Optional. Your two witnesses sign it in front of a notary, so no one has to track them down later. You\'ll need a notary who gets nothing under your will.</small></span></label>' +
     '</form><div class="doc-wrap"><div class="doc-bar"><span class="status" id="w-status"></span><button type="button" class="btn btn-solid btn-small" id="w-copy">Copy draft text</button></div>' +
       '<div class="doc" id="w-doc" tabindex="0" aria-label="Will draft preview"></div>' +
       '<div class="signing"><h3>Make it valid in New York</h3><ol>' +
@@ -1060,14 +1182,16 @@ function renderWill(){
         '<li>Each witness signs and writes their home address, within 30 days. Doing it all in one sitting is safest. <span class="cite">EPTL § 3-2.1(a)(4)</span></li>' +
         '<li>Smart extra: sign a self-proving affidavit with your witnesses in front of a notary, so no one has to track them down later. <span class="cite">SCPA § 1406</span></li>' +
         '<li>Keep the original somewhere safe and tell your executor where it is.</li>' +
-      '</ol></div></div></div>';
+      '</ol></div>' +
+      '<div class="next-row"><p>Want to know what each part of your will does?</p><a class="btn btn-solid" href="#why">Explain my will <span class="arrow" aria-hidden="true">→</span></a></div></div></div>';
   const form = $("#w-form");
   const sync = () => {
     const g = id => { const el = document.getElementById(id); return el ? el.value : undefined; };
-    ["name","county","exec","exec2","heir","heir2","petWho","petMoney","guardian","wishes"].forEach(k => { const val = g("w-" + k); if (val !== undefined) w[k] = val.trim(); });
+    ["alt","shares","xDesc","xWho","petWho","petMoney","wishes"].forEach(k => { const val = g("w-" + k); if (val !== undefined) w[k] = val.trim(); });
     w.gifts = w.gifts || [];
     items.forEach(x => { const val = g("w-gift-" + x.i); if (val !== undefined) w.gifts[x.i] = val.trim(); });
     const c = document.getElementById("w-consent"); if (c) w.consent = c.checked;
+    const af = document.getElementById("w-affidavit"); if (af) w.affidavit = af.checked;
     save(); paintWill();
   };
   form.addEventListener("input", sync);
@@ -1096,6 +1220,144 @@ function paintWill(){
   $("#w-status").textContent = left ? left + " blank" + (left === 1 ? "" : "s") + " left to fill" : "All blanks filled. Next: sign it the New York way.";
 }
 
+/* ---------- your will, explained (capstone) ---------- */
+// Plain-English notes for each article. Written for the person signing, not for the drafter, so no drafter notes or unconfirmed cites.
+const WHY_TITLE = { opening:"The opening", family:"Your family", debts:"Paying your bills", tangible:"Your belongings", gifts:"Specific gifts", pets:"Your pets",
+  digital:"Your digital life", residuary:"Everything else", minors:"Gifts to young people", executor:"Your executor", guardian:"A guardian for your kids",
+  survivorship:"If someone dies right after you", general:"The fine print", signing:"Your signature and the witnesses", affidavit:"The witness affidavit" };
+const WHY = {
+  opening: s => ({
+    say: "Names you, says where you live, and declares the document to be your will. It also cancels any older wills.",
+    yours: fv(s, "fullName") + ", " + fv(s, "street") + ", " + fv(s, "city") + ", " + fv(s, "county") + " County, New York.",
+    why: "Your address and county show that New York is your home. That decides which court handles your will and whose law applies. Cancelling old wills keeps an older version from competing with this one.",
+    know: "The cancellation only works if this will is signed the New York way, so don't skip the signing steps." }),
+  family: s => {
+    const kids = childLines(s);
+    return {
+      say: (isMarried(s) ? "Says you're married to " + who(fv(s, "spouseName"), "your spouse") + ". " : "Says you're not married. ") +
+        (s.kids !== "none" ? "Lists your " + (kids.length === 1 ? "child" : kids.length + " children") + " by name and date of birth, and covers any child you have or adopt later." : "Says you have no children."),
+      yours: (isMarried(s) ? "Spouse: " + who(fv(s, "spouseName"), "not filled in") + ". " : "") + (kids.length ? "Children: " + kids.join("; ") + "." : "No children."),
+      why: "Naming your closest family shows you knew exactly who they are. A child left out by mistake is a common reason for fights in court. It also tells the court who your family is when the will is opened. Covering children born or adopted later means a new baby doesn't force you to rewrite your will.",
+      know: "If you marry, divorce, or have a child after you sign, come back and review your will." };
+  },
+  debts: s => ({
+    say: "Your final bills, funeral and burial costs, and the costs of settling your estate get paid out of “everything else” (" + artLabel(s, "residuary") + ") first. Any estate taxes follow New York law.",
+    why: "If a will doesn't say where the bills come from, they can be charged against the gifts you chose, which shrinks them. Paying them from the leftover pile protects those gifts.",
+    know: "The tax wording is simple on purpose: it points to New York law. That's one reason the intake sends larger estates to a lawyer." }),
+  tangible: s => {
+    const mk = isMarried(s), kd = s.kids !== "none";
+    const order = [mk ? "your spouse" : "", kd ? "your children" : "", who(s.will.alt, "your backup person")].filter(Boolean);
+    return {
+      say: "Decides who gets your furniture, jewelry, vehicles and household goods, but not money or business property.",
+      yours: "In this order: " + order.join(", then ") + ".",
+      why: "Household things aren't worth much money, but they're often what families fight over, and listing them item by item isn't practical. A default order, a fair way to divide, and your executor as the tiebreaker keep disagreements out of court.",
+      know: "To leave a particular item to a particular person, use a specific gift instead." + (kd ? " Your children divide things as they agree. If they can't, your executor decides, fairly and equally." : "") };
+  },
+  gifts: s => ({
+    say: "Leaves particular things to particular people.",
+    yours: giftList(s).map(g => g.what + " → " + who(g.who, "not filled in")).join("; ") + ".",
+    why: "Only a will can say who gets a specific thing. Without this, it goes into the general pot and gets divided by New York's default rules. The 30-day rule and the stated backup stop a gift from landing somewhere you never chose.",
+    know: "If the person doesn't outlive you by 30 days, the gift doesn't go to their family. It falls back into “everything else.”" }),
+  pets: s => ({
+    say: "Gives your pet to someone you picked, with money for their care if you chose, and asks your executor to find a good home if that person can't.",
+    yours: petPhrase(s).name + " → " + who(s.will.petWho, "not filled in") + (s.will.petMoney ? ", with " + s.will.petMoney + " for care" : "") + ".",
+    why: "In New York a pet is legally property. Without a will, your pet goes with everything else to your relatives under the default rules, whether or not they want it.",
+    know: "Money left for a pet is a request, not a requirement. New York also allows formal pet trusts (EPTL § 7-8.1), but those need a lawyer." }),
+  digital: s => ({
+    say: "Lets your executor access, manage, download, memorialize or close your digital accounts. " + (s.will.consent ? "You said yes to letting them see the content of your messages, emails and photos." : "You said no to letting them see the content of your messages and emails."),
+    yours: s.will.consent ? "Executor may see content." : "Executor gets the basics, not the content.",
+    why: "New York law (EPTL Art. 13-A) puts a platform's own setting first, then your will, then the company's terms of service. Without your consent in the will, your executor generally gets only a list of who you messaged and when, not the messages themselves.",
+    know: "A legacy setting you choose inside Google, Apple or Meta beats this article. Don't put passwords in your will, because a will that goes to court becomes a public record." }),
+  residuary: s => {
+    const vr = residVariant(s), alt = who(s.will.alt, "the people you name");
+    const say = vr === "A" ? "Everything not already given goes to your spouse if they outlive you by 30 days. If they don't, it goes to your children, grandchildren and so on, by branch of the family."
+      : vr === "B" ? "Everything not already given goes to your children, grandchildren and so on, by branch of the family."
+      : "Everything not already given goes to " + alt + ", in these shares: " + who(s.will.shares, "not filled in") + ". If none of them outlives you, it goes to the relatives New York law would choose (your “heirs at law”).";
+    return {
+      say, yours: vr === "A" ? who(fv(s, "spouseName"), "Your spouse") + ", then your descendants." : vr === "B" ? "Your descendants." : alt + ".",
+      why: "This is the catch-all, so nothing passes by accident under the default rules. Passing things “by branch” means that if one of your children dies before you, that child's share goes to their children instead of disappearing. " + (vr === "C" ? "The last sentence makes sure your will always has someone to receive your property. Without a will naming them, an unmarried partner or a friend gets nothing under New York's default rules (EPTL § 4-1.1)." : ""),
+      know: vr === "A" ? "Leaving your spouse much less is the kind of change that needs a lawyer. In New York a surviving spouse can ask a court for a share anyway (EPTL § 5-1.1-A)."
+        : vr === "B" ? "If you want someone other than your children to get your property, that's a question for a lawyer."
+        : "If you later marry or have a child, this article changes, so review your will." };
+  },
+  minors: s => ({
+    say: "If someone under 21 is supposed to receive property, your executor hands it to a custodian to manage until that person turns 21.",
+    yours: "Custodian: " + who(fv(s, "custodian"), "not filled in") + (hasF(s, "custodian2") ? ", backup " + fv(s, "custodian2") : "") + ".",
+    why: "A young person generally can't own property outright, and a court-run guardianship of money is slower and costs more. A custodian account under New York's Uniform Transfers to Minors Act is a simple, low-cost fix, and 21 is the standard age.",
+    know: "Large gifts to young people are one reason the intake sends people to a lawyer. This article is for smaller amounts." }),
+  executor: s => ({
+    say: "Names the person who carries out your will, plus a backup. They don't have to post a bond, and they can sell property, pay debts and settle claims without asking a judge each time.",
+    yours: who(fv(s, "exec"), "not filled in") + (hasF(s, "exec2") ? ", backup " + fv(s, "exec2") : ", no backup yet") + ".",
+    why: "The executor is the person the court appoints to carry out your will. A named backup avoids a court-chosen stranger if your first pick dies or says no. Skipping the bond saves money, since a court may otherwise require one. The powers let routine steps, like selling a car, happen without court approval.",
+    know: (s.intake.f.execNY === "no" ? "Your executor lives outside New York, which can add requirements in court. A lawyer should confirm. " : "") + "Ask your executor before you name them, and tell them where the signed will is kept." }),
+  guardian: s => ({
+    say: "Names who you'd want to raise your children if neither parent is alive and able to.",
+    yours: who(fv(s, "guardian"), "not filled in") + (hasF(s, "guardian2") ? ", backup " + fv(s, "guardian2") : "") + ".",
+    why: "Only the will can record your wishes about who raises your children if no parent can. Without it, the court chooses with no guidance from you.",
+    know: "This is a nomination, not an order. A court decides what's best for the child, and a surviving parent generally comes first." }),
+  survivorship: () => ({
+    say: "Treats anyone who doesn't outlive you by 30 days as if they died first. Adopted children and children born outside of marriage count the same as any other child.",
+    why: "Without the 30-day rule, property could pass to someone who dies days later, and then pass again through their estate. That means a second court process and possibly different heirs. It also settles what happens if people die close together. The sentence on adopted and non-marital children removes any doubt about who “children” means.",
+    know: "That's why the gifts in your will are conditioned on surviving you by 30 days." }),
+  general: () => ({
+    say: "Says New York law governs your will, that the rest stands if one part is ever struck down, that headings are only labels, and that singular and plural mean the same.",
+    why: "Choosing New York law avoids confusion if your executor or beneficiaries live elsewhere. The “rest stays in effect” sentence keeps one problem clause from sinking the whole will.",
+    know: "" }),
+  signing: () => ({
+    say: "Records on the face of your will that you signed it, told your witnesses it's your will, and that they signed at your request in front of you and each other.",
+    why: "That record helps prove at court that the will was signed properly (EPTL § 3-2.1). Judges look for exactly these steps.",
+    know: "Writing it down doesn't replace doing it. Pick two adults who get nothing under your will, all sign in one sitting, and follow the checklist on the will page." }),
+  affidavit: () => ({
+    say: "A sworn statement your two witnesses sign in front of a notary, saying they saw the signing and that you seemed of sound mind.",
+    why: "It lets the court accept the witnesses' sworn statement without calling them to testify (SCPA § 1406). That saves time and means no one has to find your witnesses years from now.",
+    know: "You'll need a notary, and the notary shouldn't get anything under your will. It's optional, so a missing notary doesn't stop you from having a valid will." })
+};
+function whyCards(s){
+  const cards = [{ key:"opening", label:"Opening" }];
+  articlePlan(s).forEach(k => cards.push({ key:k, label:artLabel(s, k) }));
+  cards.push({ key:"signing", label:"Signing" });
+  if (s.will.affidavit) cards.push({ key:"affidavit", label:"Optional" });
+  return cards.map(c => Object.assign({ title: WHY_TITLE[c.key] }, c, WHY[c.key](s)));
+}
+let whyFocus = null;
+function renderWhy(){
+  const root = $("#why-root");
+  if (!answered(S)) { root.innerHTML = emptyState("Your will, explained"); return; }
+  initWill(S);
+  const cards = whyCards(S);
+  const f = S.intake.f;
+  const outside = [];
+  if (S.money.some(m => m === "retirement" || m === "worklife" || m === "unsure") || S.intake.a.jointAccts === "yes")
+    outside.push("Your 401(k), life insurance, and joint or named-beneficiary accounts go to whoever is on the account or form, not to whoever your will names.");
+  if (S.digital.length) outside.push("A legacy setting you choose inside an app or platform beats what your will says.");
+  outside.push("Your will doesn't choose who speaks to your doctors if you can't. That takes a health care proxy.");
+  outside.push("Life changes like marriage, divorce or a new child are a reason to review your will.");
+  root.innerHTML =
+    '<p class="eyebrow">Your will, explained</p><h2 style="font-size:clamp(30px,4vw,44px);margin:0">What each part of your will does, and why it\'s there</h2>' +
+    '<p class="lede">This is built from your answers, so it only covers the parts in your will, numbered the way they are in your draft. It explains your will in plain words. It doesn\'t replace the will itself.</p>' +
+    '<div class="jump" aria-label="Jump to a part of your will">' + cards.map(c => '<button type="button" class="chipbtn" data-jump="' + c.key + '">' + esc(c.label === "Optional" || c.label === "Signing" || c.label === "Opening" ? c.title : c.label.replace("Article ", "") + ". " + c.title) + '</button>').join("") + '</div>' +
+    '<div class="why-list">' + cards.map(c =>
+      '<article class="wcard" id="why-' + c.key + '"><p class="wnum">' + esc(c.label) + '</p><h3>' + esc(c.title) + '</h3>' +
+      '<p class="wsay">' + esc(c.say) + '</p>' +
+      (c.yours ? '<p class="wyours"><b>In your will:</b> ' + esc(c.yours) + '</p>' : '') +
+      '<h4>Why it\'s here</h4><p>' + esc(c.why) + '</p>' +
+      (c.know ? '<h4>Worth knowing</h4><p>' + esc(c.know) + '</p>' : '') + '</article>').join("") + '</div>' +
+    '<div class="stop" style="margin-top:22px"><h3 style="margin-top:0">What your will doesn\'t do</h3><ul>' + outside.map(t => '<li>' + esc(t) + '</li>').join("") + '</ul></div>' +
+    '<div class="next-row"><p>Ready to sign? The checklist is on your will draft.</p><a class="btn btn-solid" href="#will">Back to my will draft <span class="arrow" aria-hidden="true">→</span></a></div>' +
+    '<p class="lede" style="margin-top:16px;font-size:15px">This is general information for a class prototype, not legal advice. A New York lawyer has not reviewed this will. Have one look it over before you sign.</p>';
+  if (whyFocus) {
+    const key = whyFocus; whyFocus = null;
+    setTimeout(() => { const el = document.getElementById("why-" + key); if (el) { el.scrollIntoView(); el.setAttribute("tabindex", "-1"); el.focus({ preventScroll: true }); } }, 0);
+  }
+}
+document.addEventListener("click", e => {
+  const wb = e.target.closest(".why-btn");
+  if (wb) { whyFocus = wb.getAttribute("data-why"); location.hash = "#why"; return; }
+  const jb = e.target.closest("[data-jump]");
+  if (jb) { const el = document.getElementById("why-" + jb.getAttribute("data-jump")); if (el) { el.scrollIntoView(); el.setAttribute("tabindex", "-1"); el.focus({ preventScroll: true }); } return; }
+  if (e.target.closest("[data-edit-intake]")) { S.intake.step = 3; save(); location.hash = "#intake"; }
+});
+
 /* ---------- plan checkbox, demo, reset, router ---------- */
 document.addEventListener("change", e => {
   const id = e.target && e.target.getAttribute && e.target.getAttribute("data-done");
@@ -1121,12 +1383,12 @@ $("#btn-reset").addEventListener("click", () => {
   if (location.hash === "#start" || !location.hash) route(); else location.hash = "#start";
 });
 
-const VIEWS = ["start","questions","defaults","plan","intake","will"];
+const VIEWS = ["start","questions","defaults","plan","intake","will","why"];
 function route(){
   let view = (location.hash || "#start").slice(1);
   if (VIEWS.indexOf(view) < 0) view = "start";
   // The will draft is locked until the intake is cleared (no knockout answers, all details filled in).
-  if (view === "will" && answered(S) && !intakeCleared(S)) { location.hash = "#intake"; return; }
+  if ((view === "will" || view === "why") && answered(S) && !intakeCleared(S)) { location.hash = "#intake"; return; }
   VIEWS.forEach(x => { document.getElementById("view-" + x).hidden = x !== view; });
   $$(".nav a").forEach(a => a.setAttribute("aria-current", a.getAttribute("href") === "#" + view ? "page" : "false"));
   if (view === "start") schedule(); else clearTimeout(rotor.timer);
@@ -1135,6 +1397,7 @@ function route(){
   if (view === "plan") renderPlan();
   if (view === "intake") renderIntake();
   if (view === "will") renderWill();
+  if (view === "why") renderWhy();
   window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", route);

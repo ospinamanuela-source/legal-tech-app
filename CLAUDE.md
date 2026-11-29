@@ -33,8 +33,13 @@ Everything is in one file, `unless-you-do/index.html`. Find sections by searchin
 - `function buildPlan` — plan checklist
 - `const KO` — knockout questions. Each has the answer that stops the flow (`stop`) or only adds a notice (`warn`), a plain-language `why`, and an optional statute `cite`
 - `will intake: knockout screening` — intake steps, facts, review and the stop screen. `intakeCleared()` gates the will draft
-- `function willParas` — will template
+- `const ART_TEXT` — the will text, one entry per article, following the Basic Will doc. `function articlePlan` picks which articles a will includes and in what order. `function willParas` assembles the will
+- `const WHY` — plain-English explanation for each article, shown on the last page (`function renderWhy`)
 - `Make it valid in New York` — signing checklist
+
+Data: intake facts (name, address, family, executor, guardian, custodian) live in `S.intake.f` and the screening answers in `S.intake.a`. Choices that only matter in the will live in `S.will`. Don't copy intake facts into `S.will`.
+
+When you change an article in `ART_TEXT`, change its explanation in `WHY` too, so the last page still describes what the clause says.
 
 Keep it a single self-contained file with no build tooling unless the team decides otherwise. Edit only the section a task is about, because teammates share this one file and merge conflicts are the main risk.
 

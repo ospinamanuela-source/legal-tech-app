@@ -24,7 +24,8 @@ To try the full flow quickly, click **See Maya's example** on the landing page.
 3. **What happens now:** compares each answer with New York's default rule and shows the statute
 4. **Your plan:** a right-sized checklist (legacy settings, beneficiary forms, health care proxy, will, organ donation)
 5. **Will intake:** six steps that check a simple will fits, then collect the details a will names. Knockout questions (under 18, not a New York resident, business owner, large estate and so on) stop the flow with a plain-language reason and a "see a lawyer" message, and the will draft stays locked
-6. **Will draft:** a simple New York will with live preview and a signing checklist
+6. **Will draft:** a simple New York will built from the intake answers, with live preview, an optional witness affidavit page and a signing checklist. Clauses appear or drop based on the answers (married or not, children or not, guardian, custodian, and so on)
+7. **Your will explained:** a plain-English page that explains each article that is in the user's will, numbered the same way as the draft
 
 Answers are saved only in the user's own browser (localStorage).
 
@@ -44,7 +45,10 @@ Everything is in `index.html`. Search for these names:
 | The plan checklist | `function buildPlan` |
 | **Knockout questions** and their reasons | `const KO` |
 | Intake steps, details and review | `will intake: knockout screening` |
-| The will template | `function willParas` |
+| The will template text (one entry per article) | `const ART_TEXT` |
+| Which articles a will includes, and their order | `function articlePlan` |
+| Plain-English explanations on the last page | `const WHY` |
+| The will assembly, preview and form | `function willParas` |
 | The signing checklist | `Make it valid in New York` |
 
 ## Working together
