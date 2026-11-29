@@ -60,5 +60,11 @@ Everything is in `index.html`. Search for these names:
 - Will signing: NY EPTL § 3-2.1; interested witnesses § 3-3.2; self-proving affidavit SCPA § 1406
 - Electronic wills: NY Electronic Wills Act, effective Dec 12, 2027
 - Pet trusts: NY EPTL § 7-8.1
+- Spouse's elective share: NY EPTL § 5-1.1-A (greater of $50,000 or one-third)
+- Minor's inheritance: SCPA § 2220 ($10,000 can go to a parent; more needs a guardian of the property)
+- Anti-lapse for gifts to children and siblings: NY EPTL § 3-3.3
+- Spouse's default right to a 401(k): ERISA § 205 / IRC § 401(a)(11)
+
+Fact-checked against statute text on Nov 29, 2026 (v2). Platform settings (Apple, Google, Meta, TikTok) change often; re-check before demos.
 
 See `docs/project-brief.md` for the full problem framing, persona and design principles.
