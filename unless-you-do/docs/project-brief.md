@@ -28,7 +28,13 @@ Embed, don't disguise. Lead with love not loss ("Who gets your photos?"). Quick 
 - **E-wills:** NY Electronic Wills Act signed Dec 2025, effective Dec 12, 2027 (as amended Feb 2026); e-wills must be filed with the court system within 30 days.
 - **Pets:** property; pet trusts allowed (EPTL § 7-8.1).
 
+## Will intake and knockout questions
+Before the will draft, a six-step intake (step 6 is a review) checks that a simple will fits. Answering a knockout question the "wrong" way ends the flow with a plain-language reason, a "see a New York estates lawyer" message, and a locked will draft. Other pages stay open. Knockouts: under 18, New York is not the permanent home, a guardian or capacity question, leaving a spouse little or nothing (EPTL § 5-1.1-A), blended family, leaving a child out, a deceased child with children, a beneficiary with a disability or on benefits, a large gift to someone under 21, a business, real estate outside New York, a large estate, and trusts or conditional gifts. Joint or beneficiary-designated accounts, and an executor outside New York, only add a notice.
+
 ## Open items
+- Attorney to confirm the intake cutoffs: estate over $1 million and gifts to under-21s over $50,000 are prototype choices, not statutory numbers
+- Attorney to confirm the knockout list, especially the capacity question and the deceased-child question, which are our additions
+- Attorney to confirm the wording of the intake questions stays on the information side of the line
 - Test landing headlines with 4–5 classmates (which would they tap?)
 - Swap illustrated backgrounds for real photos if wanted
 - Have a T&E professor or practitioner sanity-check the will template

@@ -23,7 +23,8 @@ To try the full flow quickly, click **See Maya's example** on the landing page.
 2. **Questions:** 7 quick steps (relationship, family, pets and special things, money, digital accounts, who gets your stuff, who talks to your doctors)
 3. **What happens now:** compares each answer with New York's default rule and shows the statute
 4. **Your plan:** a right-sized checklist (legacy settings, beneficiary forms, health care proxy, will, organ donation)
-5. **Will draft:** a simple New York will with live preview and a signing checklist
+5. **Will intake:** six steps that check a simple will fits, then collect the details a will names. Knockout questions (under 18, not a New York resident, business owner, large estate and so on) stop the flow with a plain-language reason and a "see a lawyer" message, and the will draft stays locked
+6. **Will draft:** a simple New York will with live preview and a signing checklist
 
 Answers are saved only in the user's own browser (localStorage).
 
@@ -41,6 +42,8 @@ Everything is in `index.html`. Search for these names:
 | Text about each platform (iCloud, Google, Instagram…) | `const PLATFORM` |
 | The "What happens now" cards | `function buildDefaults` |
 | The plan checklist | `function buildPlan` |
+| **Knockout questions** and their reasons | `const KO` |
+| Intake steps, details and review | `will intake: knockout screening` |
 | The will template | `function willParas` |
 | The signing checklist | `Make it valid in New York` |
 
@@ -57,6 +60,7 @@ Everything is in `index.html`. Search for these names:
 - Medical decisions without a proxy: NY Public Health Law § 2994-d (Family Health Care Decisions Act)
 - Health care proxy: NY Public Health Law Art. 29-C; official form from the NY Department of Health
 - Digital assets: NY EPTL Art. 13-A (platform tool beats will beats terms of service)
+- Spouse's right of election (a knockout reason in the will intake): NY EPTL § 5-1.1-A
 - Will signing: NY EPTL § 3-2.1; interested witnesses § 3-3.2; self-proving affidavit SCPA § 1406
 - Electronic wills: NY Electronic Wills Act, effective Dec 12, 2027
 - Pet trusts: NY EPTL § 7-8.1
