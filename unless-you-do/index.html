@@ -242,6 +242,16 @@ details li{margin:4px 0}
   .pitem .mins{grid-column:2;justify-self:start}
   .doc .wit{grid-template-columns:1fr}
 }
+.will-notice{margin:14px 0 0;padding:12px 16px;border-radius:14px;background:var(--warn-bg);border:1px solid #e6c989;color:#5c3c00;font-size:14.5px;line-height:1.45}
+.will-notice strong{color:#3d2700}
+.doc-actions{display:flex;gap:8px;flex-wrap:wrap}
+.doc-bar .status.has-blanks{color:var(--warn)}
+@media print{
+  body{background:#fff;color:#000}
+  .topbar,.foot,.wform,.doc-bar,.signing,.will-notice,#view-will .eyebrow,#view-will h2,#view-will > .wrap > .lede{display:none !important}
+  .view,.wrap,.will-grid,.doc-wrap{display:block !important;position:static !important;margin:0 !important;padding:0 !important;max-width:none !important}
+  .doc{border:0 !important;box-shadow:none !important;padding:0 !important;font-size:12pt;line-height:1.55;color:#000}
+}
 @media (prefers-reduced-motion: reduce){
   *{transition:none !important;animation:none !important}
 }
@@ -492,7 +502,7 @@ function readStep(){
   const t = (id, key) => { const el = document.getElementById(id); if (el) S[key] = el.value.trim(); };
   t("q-name","name"); t("q-partner","partner"); t("q-petName","petName"); t("q-heirName","heirName"); t("q-medName","medName");
   [0,1,2].forEach(i => { const el = document.getElementById("q-item" + (i+1)); if (el) S.items[i] = el.value.trim(); });
-  S.will = {};               // answers changed, so rebuild the will defaults next time
+  // preserve user-edited will fields; initWill() syncs unedited defaults
   save();
 }
 function renderStep(){
@@ -610,7 +620,7 @@ function medLabel(s){
 const PLATFORM = {
   apple:     { l:"iCloud", d:"Without a Legacy Contact, family usually needs a court order to get in." },
   google:    { l:"Google", d:"After a long stretch of inactivity Google may delete the account. Family can ask for data, but it isn't guaranteed." },
-  instagram: { l:"Instagram", d:"You can pick a legacy contact or “Delete After Death” in Meta's Accounts Center. Without one, family can ask Meta to memorialize or remove it, and no one gets your login." },
+  instagram: { l:"Instagram", d:"Instagram does not currently let you pre-name a legacy contact like Facebook does. After death, family can submit a request to Meta to memorialize or remove the account, and no one gets your login." },
   tiktok:    { l:"TikTok", d:"TikTok's new “Account legacy” setting lets you name a legacy contact or choose deletion. Without it, family has to contact TikTok and ask." },
   facebook:  { l:"Facebook", d:"It can be memorialized, but no one can manage it unless you named a legacy contact." },
   gaming:    { l:"Game accounts", d:"Many games' terms say accounts can't be transferred, so characters and items may simply disappear." },
@@ -734,10 +744,10 @@ function buildDefaults(s){
     const married = s.rel === "married";
     const PHR = { retirement:"a 401(k), 403(b) or IRA", worklife:"life insurance through work", unsure:"work benefits you're not sure about" };
     const bsteps = ["You said you have " + listJoin(benefits.map(m => PHR[m])) + ".", "These pay out to whoever is named on the account's beneficiary form. New York law says a will can't defeat that designation."];
-    bsteps.push(married ? "You're married, so federal rules make your spouse the default 401(k) beneficiary unless they waive it in writing." : "If no one is named, the plan's own rules decide who gets paid.");
+    bsteps.push(married ? "You're married, so federal rules make your spouse the default beneficiary on most employer plans like a 401(k) (not IRAs) unless they waive it in writing." : "If no one is named, the plan's own rules decide who gets paid.");
     const brules = [{ cite:"EPTL § 13-3.2(a)", url:LAW.eptl1332, quote:"shall not be impaired or defeated by any statute or rule of law governing the transfer of property by will", note:"The same goes for gifts and the default rules for people without a will." }];
-    if (married) brules.push({ cite:"ERISA § 205; IRC § 401(a)(11); 26 CFR 1.401(a)-20", url:LAW.erisa, note:"A married participant's spouse is the default beneficiary of most employer retirement plans unless the spouse consents in writing, notarized or witnessed by a plan representative." });
-    cards.push({ title:"Your 401(k) and work life insurance", you: heirLabel(s), def: married ? "Whoever is named on the beneficiary forms you filled out at work. Because you're married, federal law generally makes your spouse the 401(k) beneficiary unless they agree in writing to someone else." : "Whoever is named on the beneficiary forms you filled out at work. If no one is named, the plan's own rules decide.", status:"form", law: married ? "Beneficiary forms + federal spousal rules" : "Beneficiary forms, not your will", note:"Your will generally can't override these forms. Many people never look at them again after their first week.", work:{ used: benefits.map(m => LBL.money[m]).concat([LBL.rel[s.rel]]), steps: bsteps, rules: brules } });
+    if (married) brules.push({ cite:"ERISA § 205; IRC § 401(a)(11); 26 CFR 1.401(a)-20", url:LAW.erisa, note:"A married participant's spouse is the default beneficiary of most employer-sponsored retirement plans (like 401(k)s) unless the spouse consents in writing, notarized or witnessed by a plan representative. IRAs are generally not governed by ERISA and do not require federal spousal consent in New York." });
+    cards.push({ title:"Your 401(k) and work life insurance", you: heirLabel(s), def: married ? "Whoever is named on the beneficiary forms you filled out at work. Because you're married, federal law generally makes your spouse the beneficiary of an employer plan like a 401(k) (not an IRA) unless they agree in writing to someone else." : "Whoever is named on the beneficiary forms you filled out at work. If no one is named, the plan's own rules decide.", status:"form", law: married ? "Beneficiary forms + federal spousal rules" : "Beneficiary forms, not your will", note:"Your will generally can't override these forms. Many people never look at them again after their first week.", work:{ used: benefits.map(m => LBL.money[m]).concat([LBL.rel[s.rel]]), steps: bsteps, rules: brules } });
   }
   if (s.digital.length) {
     cards.push({ title:"Your photos, messages and accounts", you:"You haven't set this up yet", def:"Without your consent, the person handling your estate generally gets a list of your messages (who and when), not what they say. Other files can take paperwork or a court order, and each platform's rules decide the rest.", status:"hard", law:"NY EPTL Art. 13-A", note:"A platform's own legacy setting beats your will. A will can give consent where there's no setting.", plats: s.digital.map(k => PLATFORM[k]).filter(Boolean),
@@ -865,14 +875,16 @@ function buildPlan(s){
     steps:["Go to myaccount.google.com/inactive","Pick how long Google should wait (3 to 18 months)","Add up to 10 people and choose what each one can download","Decide whether the account should then be deleted"], link:{ href:"https://myaccount.google.com/inactive", l:"Open Google's settings" } });
   if (has("apple")) items.push({ id:"apple", mins:3, title:"Add an Apple Legacy Contact", why:"Without one, family usually needs a court order to get into your iCloud photos.",
     steps:["On your iPhone, open Settings and tap your name","Tap Sign-In & Security, then Legacy Contact","Add someone and share the access key with them"] });
-  if (has("facebook") || has("instagram")) items.push({ id:"meta", mins:3, title: (has("facebook") && has("instagram")) ? "Choose legacy contacts for Facebook and Instagram" : has("facebook") ? "Choose a Facebook legacy contact" : "Choose an Instagram legacy contact", why:"A legacy contact looks after a memorialized profile, like updating the profile photo. They can't log in or read your messages.",
-    steps:["Open Settings, then Accounts Center","Personal details → Account ownership and control → Memorialization","Pick a legacy contact, or choose “Delete After Death”","Facebook and Instagram are set separately. An Instagram legacy contact can do less: change the photo, manage tags and download what you shared, if you allow it"] });
+  if (has("facebook")) items.push({ id:"facebook", mins:3, title:"Choose a Facebook legacy contact", why:"A legacy contact looks after a memorialized Facebook profile, like updating the profile photo. They can't log in or read your messages.",
+    steps:["Open Facebook Settings, then Accounts Center","Personal details → Account ownership and control → Memorialization","Pick a legacy contact, or choose “Delete After Death”"] });
+  if (has("instagram")) items.push({ id:"instagram", mins:2, title:"Leave instructions for your Instagram", why:"Instagram doesn't currently offer a pre-set legacy contact like Facebook. Family has to submit a request to Meta after death to memorialize or remove the account.",
+    steps:["Decide whether you want your Instagram memorialized or permanently removed","Write your preference down for your executor (or include it in your will's digital wishes)","Remember: no one gets your login through Meta's memorialization process"] });
   if (has("tiktok")) items.push({ id:"tiktok", mins:2, title:"Set TikTok's account legacy option", why:"Name a legacy contact to look after your account, or have it deleted after you die. A legacy contact can't read your messages.",
     steps:["In TikTok's account settings, find Account legacy","If you don't see it, update the app; the setting rolled out in 2026","Add a legacy contact, or choose to delete the account after death"] });
   if (has("gaming") || has("creator") || has("pwmgr") || s.money.indexOf("crypto") > -1) items.push({ id:"list", mins:5, title:"List the accounts no setting covers", why:"For each one, say: keep it up, memorialize it, or delete it. Many game accounts can't be transferred under their terms, so focus on who should be told and what should be saved.",
     steps:["Keep the list in your password manager or a sealed note, not in your will (a probated will is a public court record)","Mark each account: keep up, memorialize or delete", has("pwmgr") ? "Turn on your password manager's emergency access feature" : "Consider a password manager with an emergency access feature", s.money.indexOf("crypto") > -1 ? "Write down where your crypto keys are kept, somewhere secure your executor can find" : "Tell your executor where the list is"] });
   if (s.money.some(m => m === "retirement" || m === "worklife" || m === "unsure")) items.push({ id:"benef", mins:5, title:"Check your beneficiary forms at work", why:"Your 401(k) and work life insurance go to whoever is named on these forms. Your will can't override them.",
-    steps:["Log in to your benefits portal or your 401(k) provider's site","Find “Beneficiaries” on each account","Name a primary and a backup (contingent) beneficiary"].concat(s.rel === "married" ? ["Because you're married, naming anyone but your spouse on a 401(k) needs your spouse's written consent, notarized or signed in front of a plan representative"] : []).concat(["Update them after moving in with someone, marriage, a breakup or a new kid"]) });
+    steps:["Log in to your benefits portal or your 401(k) provider's site","Find “Beneficiaries” on each account","Name a primary and a backup (contingent) beneficiary"].concat(s.rel === "married" ? ["Because you're married, naming anyone but your spouse on an employer plan like a 401(k) (not an IRA) needs your spouse's written consent, notarized or signed in front of a plan representative"] : []).concat(["Update them after moving in with someone, marriage, a breakup or a new kid"]) });
   items.push({ id:"proxy", mins:10, title:"Sign a New York health care proxy", why:"Picks who talks to your doctors if you can't" + (s.medName ? " (" + s.medName + ")" : "") + ". It's free, and you don't need a lawyer or a notary.",
     steps:["Get the official New York form (linked below)","Name your agent and a backup","Sign in front of two adults. Neither can be your agent or backup agent","Give copies to your agent and your doctor"], link:{ href:"https://www.health.ny.gov/publications/1430.pdf", l:"Official NY form (PDF)" } });
   const reasons = willReasons(s);
@@ -904,13 +916,22 @@ const B = "\u0000"; // marks a blank
 const v = (x) => (x && String(x).trim()) ? String(x).trim() : B;
 const ORD = ["FIRST","SECOND","THIRD","FOURTH","FIFTH","SIXTH","SEVENTH","EIGHTH","NINTH","TENTH"];
 function initWill(s){
-  if (s.will && s.will.init) return;
-  const unmarried = s.rel === "partner" || s.rel === "dating";
+  if (!s.will || !s.will.init) {
+    s.will = { init:true, _edited:{}, name:"", county:"", exec:"", exec2:"",
+      heir:"", heir2:"", gifts:s.items.map(() => ""), petWho:"", petMoney:"", guardian:"", consent:false, wishes:"" };
+  }
+  const w = s.will;
+  w._edited = w._edited || {};
+  const setIf = (k, val) => { if (!w._edited[k]) w[k] = val || ""; };
   let heir = "";
   if (s.heir === "partner") heir = s.partner;
   else if (s.heir === "friend" || s.heir === "cause" || s.heir === "split") heir = s.heirName;
-  s.will = { init:true, name:s.name, county:"", exec: s.heir === "partner" ? s.partner : (s.heir === "friend" ? s.heirName : ""), exec2:"",
-    heir, heir2:"", gifts:s.items.map(() => ""), petWho: s.heir === "partner" ? s.partner : "", petMoney:"", guardian:"", consent:false, wishes:"" };
+  setIf("name", s.name);
+  setIf("exec", s.heir === "partner" ? s.partner : (s.heir === "friend" ? s.heirName : ""));
+  setIf("heir", heir);
+  setIf("petWho", s.heir === "partner" ? s.partner : "");
+  if (!Array.isArray(w.gifts)) w.gifts = s.items.map(() => "");
+  while (w.gifts.length < s.items.length) w.gifts.push("");
   save();
 }
 function itemPhrase(item){ return /^(my|the|a|an)\s/i.test(item) ? item : "my " + item; }
@@ -990,19 +1011,20 @@ function renderWill(){
   root.innerHTML =
     '<p class="eyebrow">Will draft</p><h2 style="font-size:clamp(30px,4vw,44px);margin:0">A simple New York will, in plain words</h2>' +
     '<p class="lede">Fill in the blanks on the left and watch the draft update. It isn\'t a will until you sign it the New York way (steps below).</p>' +
+    '<div class="will-notice" role="note"><strong>Self-help template, not legal advice.</strong> This draft is built for simple New York estates. Do not rely on it alone if you own a business, have complex assets, need a trust for minor children, or want to disinherit a spouse. Have a New York lawyer review it before you sign.</div>' +
     '<div class="will-grid"><form class="wform" id="w-form" novalidate>' +
       '<h3>You</h3>' + wfield("w-name", "Full legal name", w.name, "Maya Chen") + wfield("w-county", "County you live in", w.county, "Tompkins") +
       '<h3>Executor</h3><p class="lede" style="font-size:15px">The person who wraps things up: pays final bills, closes accounts, hands things out.</p>' +
       wfield("w-exec", "Executor", w.exec, "Jordan Lee") + wfield("w-exec2", "Backup executor", w.exec2, "Priya Chen") +
       '<h3>Who gets everything else</h3>' + wfield("w-heir", "Main beneficiary", w.heir, "Full names, e.g., Jordan Lee") + wfield("w-heir2", "Backup beneficiary", w.heir2, "e.g., my parents, Ana and Luis Chen") +
       '<p class="hint-note">If someone named here dies before you, their share goes to the others named (or your backup), not to their children. To change that, talk to a lawyer.</p>' +
-      (s.rel === "married" && s.heir !== "partner" ? '<p class="warn-note">You\'re married. New York lets a surviving spouse claim the greater of $50,000 or one-third of your estate, even if your will leaves them less (EPTL § 5-1.1-A). Your 401(k) also goes to your spouse unless they sign a written waiver.</p>' : '') +
+      (s.rel === "married" && s.heir !== "partner" ? '<p class="warn-note">You\'re married. New York lets a surviving spouse claim the greater of $50,000 or one-third of your estate, even if your will leaves them less (EPTL § 5-1.1-A). Your 401(k) (unlike an IRA) also goes to your spouse unless they sign a written waiver.</p>' : '') +
       (items.length ? '<h3>Specific gifts</h3>' + items.map(x => wfield("w-gift-" + x.i, "Who gets " + esc(itemPhrase(x.it)) + "?", (w.gifts || [])[x.i], "Full name")).join("") : "") +
       (pp ? '<h3>Pets</h3>' + wfield("w-petWho", "Who takes " + esc(s.petName || ("your " + pp.type)) + "?", w.petWho, "Full name") + wfield("w-petMoney", "Money for their care", w.petMoney, "$2,000", "(optional)") : "") +
       (s.kids === "minor" ? '<h3>Kids</h3>' + wfield("w-guardian", "Guardian if the other parent can't", w.guardian, "Full name") : "") +
       (s.digital.length ? '<h3>Digital accounts</h3><label class="check" for="w-consent"><input type="checkbox" id="w-consent"' + (w.consent ? " checked" : "") + '><span>Let my executor see what my messages and emails say<small>Without this, New York law generally gives them only a list of who you messaged and when. Stored photos and files are covered separately.</small></span></label>' +
         '<div class="field"><label for="w-wishes">Wishes for specific accounts <span class="hint">(optional)</span></label><textarea id="w-wishes" placeholder="e.g., Memorialize my Instagram. Delete my TikTok. Give my photos to Jordan.">' + esc(w.wishes) + '</textarea></div>' : "") +
-    '</form><div class="doc-wrap"><div class="doc-bar"><span class="status" id="w-status"></span><button type="button" class="btn btn-solid btn-small" id="w-copy">Copy draft text</button></div>' +
+    '</form><div class="doc-wrap"><div class="doc-bar"><span class="status" id="w-status"></span><div class="doc-actions"><button type="button" class="btn btn-line btn-small" id="w-print">Print draft</button><button type="button" class="btn btn-solid btn-small" id="w-copy">Copy draft text</button></div></div>' +
       '<div class="doc" id="w-doc" tabindex="0" aria-label="Will draft preview"></div>' +
       '<div class="signing"><h3>Make it valid in New York</h3><ol>' +
         '<li>You must be at least 18 and of sound mind. <span class="cite">EPTL § 3-1.1</span></li>' +
@@ -1015,9 +1037,17 @@ function renderWill(){
         '<li>Keep the original somewhere safe and tell your executor where it is.</li>' +
       '</ol></div></div></div>';
   const form = $("#w-form");
-  const sync = () => {
+  const sync = (e) => {
     const g = id => { const el = document.getElementById(id); return el ? el.value : undefined; };
-    ["name","county","exec","exec2","heir","heir2","petWho","petMoney","guardian","wishes"].forEach(k => { const val = g("w-" + k); if (val !== undefined) w[k] = val.trim(); });
+    w._edited = w._edited || {};
+    ["name","county","exec","exec2","heir","heir2","petWho","petMoney","guardian","wishes"].forEach(k => {
+      const val = g("w-" + k);
+      if (val !== undefined) {
+        const trimmed = val.trim();
+        if (e && e.target && e.target.id === "w-" + k) w._edited[k] = true;
+        w[k] = trimmed;
+      }
+    });
     w.gifts = w.gifts || [];
     items.forEach(x => { const val = g("w-gift-" + x.i); if (val !== undefined) w.gifts[x.i] = val.trim(); });
     const c = document.getElementById("w-consent"); if (c) w.consent = c.checked;
@@ -1026,7 +1056,17 @@ function renderWill(){
   form.addEventListener("input", sync);
   form.addEventListener("change", sync);
   form.addEventListener("submit", e => e.preventDefault());
+  const confirmBlanks = () => {
+    const left = blanksLeft(willParas(S));
+    if (!left) return true;
+    return window.confirm("There " + (left === 1 ? "is 1 unfilled blank" : "are " + left + " unfilled blanks") + " in this draft. Signing a will with blanks can cause probate problems. Continue anyway?");
+  };
+  $("#w-print").addEventListener("click", () => {
+    if (!confirmBlanks()) return;
+    window.print();
+  });
   $("#w-copy").addEventListener("click", () => {
+    if (!confirmBlanks()) return;
     const text = willText(willParas(S));
     const btn = $("#w-copy");
     const done = msg => { btn.textContent = msg; setTimeout(() => { btn.textContent = "Copy draft text"; }, 2200); };
@@ -1046,7 +1086,9 @@ function paintWill(){
   const paras = willParas(S);
   $("#w-doc").innerHTML = willHTML(paras);
   const left = blanksLeft(paras);
-  $("#w-status").textContent = left ? left + " blank" + (left === 1 ? "" : "s") + " left to fill" : "All blanks filled. Next: sign it the New York way.";
+  const st = $("#w-status");
+  st.classList.toggle("has-blanks", left > 0);
+  st.textContent = left ? left + " blank" + (left === 1 ? "" : "s") + " left — fill all blanks before printing or signing." : "All blanks filled. Next: sign it the New York way.";
 }
 
 /* ---------- plan checkbox, demo, reset, router ---------- */
