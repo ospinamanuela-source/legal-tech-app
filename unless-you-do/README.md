@@ -21,7 +21,7 @@ To try the full flow quickly, click **See Maya's example** on the landing page.
 
 1. **Landing:** rotating "Who ___?" prompts ending on "Who decides all this? Right now, New York law. Unless you do."
 2. **Questions:** 7 quick steps (relationship, family, pets and special things, money, digital accounts, who gets your stuff, who talks to your doctors)
-3. **What happens now:** compares each answer with New York's default rule and shows the statute
+3. **What happens now:** compares each answer with New York's default rule. Each card has a "See the law and our work" panel showing the answers used, each reasoning step, and the statute text with a link
 4. **Your plan:** a right-sized checklist (legacy settings, beneficiary forms, health care proxy, will, organ donation)
 5. **Will draft:** a simple New York will with live preview and a signing checklist
 

@@ -192,6 +192,28 @@ details li{margin:4px 0}
 .signing ol{margin:0;padding-left:22px}
 .signing li{margin:8px 0}
 .cite{font-size:12.5px;font-weight:700;color:var(--muted);white-space:nowrap}
+.method{display:grid;grid-template-columns:repeat(3,minmax(130px,auto)) 1fr;gap:12px;margin-top:14px}
+.method .m{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 16px;display:flex;flex-direction:column;gap:2px}
+.method b{font-family:var(--font-display);font-size:30px;line-height:1;font-variant-numeric:tabular-nums}
+.method .m span{font-size:13.5px;color:var(--muted);font-weight:600}
+.m-cta{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 16px;flex-wrap:wrap}
+.m-cta p{margin:0;font-size:14.5px;color:var(--muted);max-width:46ch}
+.law-btn{align-self:flex-start;display:inline-flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font:inherit;font-size:12.5px;font-weight:700;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:8px;padding:5px 10px;cursor:pointer;text-align:left}
+.law-btn:hover{border-color:var(--accent)}
+.law-cta{color:var(--accent)}
+.law-cta::after{content:" ▾"}
+.law-btn[aria-expanded="true"] .law-cta::after{content:" ▴"}
+.work{border-top:1px dashed var(--line);padding-top:14px;display:grid;gap:16px}
+.work .k{display:block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:13px;font-weight:600;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+.steps{margin:0;padding-left:20px;font-size:15px;display:grid;gap:5px;line-height:1.45}
+.rule{margin:0 0 12px;border-left:3px solid var(--accent);padding:2px 0 2px 12px}
+.rule figcaption a{font-weight:700;font-size:14px}
+.rule blockquote{margin:6px 0 0;font-family:var(--font-doc);font-size:15px;line-height:1.5;color:#2a2b3d}
+.rule-list{margin:6px 0 0;padding-left:18px;font-family:var(--font-doc);font-size:14.5px;line-height:1.5}
+.rule-note{margin:6px 0 0;font-size:14px;color:var(--muted);line-height:1.45}
+@media (max-width:860px){.method{grid-template-columns:repeat(3,1fr)}.m-cta{grid-column:1/-1}}
 .hint-note{font-size:14px;color:var(--muted);margin:10px 0 0;line-height:1.45}
 .warn-note{font-size:14px;line-height:1.45;margin:12px 0 0;padding:10px 12px;border-radius:10px;background:var(--warn-bg);color:#6b4500}
 
@@ -254,7 +276,6 @@ details li{margin:4px 0}
             <button class="btn btn-line" type="button" id="btn-demo">See Maya's example</button>
           </div>
           <div class="rotor">
-            <button class="rotor-pause" type="button" id="btn-pause" aria-pressed="false">Pause</button>
             <div class="dots" id="dots" aria-label="Choose a question"></div>
           </div>
         </div>
@@ -373,9 +394,9 @@ function showFrame(i, animate){
 }
 function schedule(){
   clearTimeout(rotor.timer);
-  if (rotor.paused) return;
+  if (rotor.paused || rotor.held) return;
   const isFinal = rotor.i === PROMPTS.length;
-  rotor.timer = setTimeout(() => { showFrame((rotor.i + 1) % frameCount(), true); schedule(); }, isFinal ? 5200 : 2500);
+  rotor.timer = setTimeout(() => { showFrame((rotor.i + 1) % frameCount(), true); schedule(); }, isFinal ? 8000 : 2500);
 }
 function initRotor(){
   const dots = $("#dots");
@@ -383,10 +404,10 @@ function initRotor(){
   dots.innerHTML = all.map((p, k) => '<button type="button" aria-label="Who ' + esc(p.t) + '"></button>').join("");
   $$("button", dots).forEach((b, k) => b.addEventListener("click", () => { showFrame(k, true); schedule(); }));
   $("#all-prompts").textContent = all.map(p => "Who " + p.t).join(" ") + " Right now, New York law. Unless you do.";
-  const pause = $("#btn-pause");
-  const syncPause = () => { pause.textContent = rotor.paused ? "Play" : "Pause"; pause.setAttribute("aria-pressed", rotor.paused ? "true" : "false"); };
-  pause.addEventListener("click", () => { rotor.paused = !rotor.paused; syncPause(); schedule(); });
-  syncPause();
+  // Keyboard users can stop the motion: it holds while focus is inside the hero.
+  const hero = $("#hero");
+  hero.addEventListener("focusin", e => { if (e.target.matches(":focus-visible")) { rotor.held = true; clearTimeout(rotor.timer); } });
+  hero.addEventListener("focusout", e => { if (!hero.contains(e.relatedTarget)) { rotor.held = false; schedule(); } });
   showFrame(0, false);
 }
 
@@ -440,17 +461,17 @@ const STEPS = [
       group("Parents", radios("parents", [ {v:"both",l:"Both living"}, {v:"one",l:"One living"}, {v:"none",l:"Neither"} ], s.parents)) +
       group("Brothers or sisters", radios("siblings", [ {v:"yes",l:"Yes"}, {v:"no",l:"No"} ], s.siblings)),
     valid: s => !!(s.kids && s.parents && s.siblings), need:"Answer all three to continue." },
-  { title:"Things you'd miss", lede:"Pets and the few things that matter more than they're worth.",
-    render: s => group("Pets", checks("pets", [ {v:"cat",l:"Cat"}, {v:"dog",l:"Dog"}, {v:"other",l:"Another animal"} ], s.pets)) +
-      textField("q-petName", "Pet's name", s.petName, "Mochi", "(optional)") +
+  { title:"Things you'd miss", lede:"This whole step is optional. Skip anything that doesn't apply to you.", optional:true, empty: s => !s.pets.length && !s.items.some(Boolean),
+    render: s => group('Pets <span class="hint" style="font-weight:500;color:var(--muted)">(optional)</span>', checks("pets", [ {v:"cat",l:"Cat"}, {v:"dog",l:"Dog"}, {v:"other",l:"Another animal"} ], s.pets)) +
+      '<div id="pet-wrap"' + (s.pets.length ? "" : " hidden") + '>' + textField("q-petName", "Pet's name", s.petName, "Mochi", "(optional)") + '</div>' +
       '<fieldset><legend>Up to three special things <span class="hint" style="font-weight:500;color:var(--muted)">(optional)</span></legend><div class="items3">' +
       [0,1,2].map(i => '<label class="sr-only" for="q-item' + (i+1) + '">Special thing ' + (i+1) + '</label><input type="text" id="q-item' + (i+1) + '" value="' + esc(s.items[i]) + '" placeholder="' + ["Grandma's ring","Vinyl collection","My guitar"][i] + '" autocomplete="off">').join("") +
       '</div></fieldset>',
     valid: () => true },
-  { title:"Money you might not count", lede:"Most people have more than they think. Check anything that applies.",
+  { title:"Money you might not count", lede:"Most people have more than they think. Check anything that applies, or skip.", optional:true, empty: s => !s.money.length,
     render: s => group("Do you have…", checks("money", [ {v:"retirement",l:"401(k), 403(b) or IRA"}, {v:"worklife",l:"Life insurance through work"}, {v:"cash",l:"Bank, Venmo or Cash App balance"}, {v:"car",l:"A car"}, {v:"crypto",l:"Crypto"}, {v:"unsure",l:"Not sure what I signed up for at work"} ], s.money)),
     valid: () => true },
-  { title:"Your digital life", lede:"Photos, messages and accounts are part of what you leave behind.",
+  { title:"Your digital life", lede:"Photos, messages and accounts are part of what you leave behind. Check any you use, or skip.", optional:true, empty: s => !s.digital.length,
     render: s => group("Which of these do you use?", checks("digital", [ {v:"apple",l:"iPhone / iCloud photos"}, {v:"google",l:"Google (Gmail, Photos, Drive)"}, {v:"instagram",l:"Instagram"}, {v:"tiktok",l:"TikTok"}, {v:"facebook",l:"Facebook"}, {v:"gaming",l:"Game accounts"}, {v:"creator",l:"A YouTube or Twitch channel"}, {v:"pwmgr",l:"A password manager"} ], s.digital)),
     valid: () => true },
   { title:"If something happened to you, who should get your stuff?", lede:"Pick the closest answer. You can fine-tune it in the will draft.",
@@ -480,7 +501,7 @@ function renderStep(){
   S.step = k;
   const st = STEPS[k];
   $("#q-progress").style.width = Math.round(((k + 1) / STEPS.length) * 100) + "%";
-  $("#q-count").textContent = "Step " + (k + 1) + " of " + STEPS.length;
+  $("#q-count").textContent = "Step " + (k + 1) + " of " + STEPS.length + (st.optional ? " · Optional" : "");
   const last = k === STEPS.length - 1;
   $("#q-form").innerHTML =
     '<h2 id="q-title" tabindex="-1">' + esc(st.title) + '</h2><p class="lede">' + esc(st.lede) + '</p>' + st.render(S) +
@@ -494,6 +515,11 @@ function syncNext(){
   const ok = st.valid(S);
   $("#q-next").disabled = !ok;
   $("#q-need").textContent = ok ? "" : (st.need || "");
+  const last = S.step === STEPS.length - 1;
+  const skip = st.optional && st.empty && st.empty(S);
+  $("#q-next").innerHTML = (last ? "See what happens by default" : skip ? "Skip" : "Next") + ' <span class="arrow" aria-hidden="true">→</span>';
+  const petw = document.getElementById("pet-wrap");
+  if (petw) petw.hidden = !S.pets.length;
   const pw = document.getElementById("partner-wrap");
   if (pw) pw.hidden = !hasPartner(S);
 }
@@ -607,43 +633,144 @@ function petPhrase(s){
   const type = s.pets.length > 1 ? "pets" : kinds[0] || "pet";
   return { type, name: s.petName || (s.pets.length > 1 ? "your pets" : "your " + type) };
 }
+/* ---------- show-the-work data: rule text, answers used, step-by-step ---------- */
+const LAW = {
+  eptl411: "https://www.nysenate.gov/legislation/laws/EPT/4-1.1",
+  phl2994d: "https://www.nysenate.gov/legislation/laws/PBH/2994-D",
+  phl2994a: "https://www.nysenate.gov/legislation/laws/PBH/2994-A",
+  eptl1332: "https://www.nysenate.gov/legislation/laws/EPT/13-3.2",
+  erisa: "https://www.law.cornell.edu/cfr/text/26/1.401(a)-20",
+  eptl13a22: "https://www.nysenate.gov/legislation/laws/EPT/13-A-2.2",
+  eptl13a32: "https://www.nysenate.gov/legislation/laws/EPT/13-A-3.2",
+  eptl781: "https://www.nysenate.gov/legislation/laws/EPT/7-8.1",
+  drl81: "https://www.nysenate.gov/legislation/laws/DOM/81",
+  scpa1710: "https://www.nysenate.gov/legislation/laws/SCP/1710",
+  scpa2220: "https://www.nysenate.gov/legislation/laws/SCP/2220",
+  probate: "https://askalawlibrarian.nycourts.gov/legalresearch/faq/319602"
+};
+const LBL = {
+  rel: { single:"Single", dating:"Dating, living apart", partner:"Living with a partner, not married", married:"Married" },
+  kids: { none:"No kids", minor:"A child under 18", adult:"Adult children" },
+  parents: { both:"Both parents living", one:"One parent living", none:"No living parents" },
+  siblings: { yes:"Has brothers or sisters", no:"No brothers or sisters" },
+  money: { retirement:"401(k), 403(b) or IRA", worklife:"Life insurance through work", cash:"Bank or app balance", car:"A car", crypto:"Crypto", unsure:"Not sure what I signed up for at work" },
+  digital: { apple:"iCloud", google:"Google", instagram:"Instagram", tiktok:"TikTok", facebook:"Facebook", gaming:"Game accounts", creator:"A creator channel", pwmgr:"A password manager" },
+  pets: { cat:"Cat", dog:"Dog", other:"Another animal" }
+};
+const OPENING_411 = { cite:"EPTL § 4-1.1 (opening line)", url:LAW.eptl411, quote:"The property of a decedent not disposed of by will shall be distributed as provided in this section." };
+function intestacyWork(s){
+  const married = s.rel === "married", kids = s.kids === "minor" || s.kids === "adult";
+  const steps = [], rules = [OPENING_411];
+  const R = (cite, quote, note) => rules.push({ cite, url:LAW.eptl411, quote, note });
+  steps.push("We assumed you don't have a will yet, so the default rules in § 4-1.1 decide. We check its paragraphs in order and stop at the first one that fits.");
+  if (married && kids) { steps.push("You're married and have children, so paragraph (a)(1) fits."); R("EPTL § 4-1.1(a)(1)", "fifty thousand dollars and one-half of the residue to the spouse", "The rest goes to your children, by representation."); }
+  else if (married) { steps.push("You're married with no children, so paragraph (a)(2) fits."); R("EPTL § 4-1.1(a)(2)", "the whole to the spouse"); }
+  else {
+    steps.push("You're not married, so (a)(1) and (a)(2) don't apply.");
+    if (kids) { steps.push("You have children, so (a)(3) fits."); R("EPTL § 4-1.1(a)(3)", "the whole to the issue, by representation"); }
+    else {
+      steps.push("You have no children, so (a)(3) doesn't apply.");
+      if (s.parents === "both" || s.parents === "one") { steps.push("At least one parent is living, so (a)(4) fits."); R("EPTL § 4-1.1(a)(4)", "the whole to the surviving parent or parents"); }
+      else {
+        steps.push("No living parents, so (a)(4) doesn't apply.");
+        if (s.siblings === "yes") { steps.push("You have brothers or sisters, so (a)(5) fits."); R("EPTL § 4-1.1(a)(5)", "the whole to the issue of the parents, by representation", "“Issue of the parents” means your siblings and, if one has died, their children. Half-siblings count the same, under § 4-1.1(b)."); }
+        else { steps.push("No brothers or sisters, so (a)(5) doesn't apply."); steps.push("Paragraphs (a)(6) and (a)(7) send everything to your grandparents' side of the family, split between your mother's and father's sides."); R("EPTL § 4-1.1(a)(6)–(7)", "", "Grandparents first, then their children and grandchildren (your aunts, uncles and first cousins), then first cousins once removed. If there's no one, the estate goes to the State."); }
+      }
+    }
+  }
+  if (s.rel === "partner" || s.rel === "dating") steps.push("None of these paragraphs mentions an unmarried partner, so " + P(s) + " gets nothing.");
+  return { steps, rules };
+}
+function medWork(s){
+  const steps = ["We assumed you haven't signed a health care proxy yet.", "Without one, the law picks one person from the highest class on its list that has someone available."];
+  steps.push("(a) A court-appointed guardian: you don't have one.");
+  let decided = false;
+  const unsure = s.rel === "partner" || s.rel === "dating";
+  if (s.rel === "married") { steps.push("(b) Spouse or domestic partner: your spouse is first in line."); decided = true; }
+  else if (s.rel === "partner") steps.push("(b) Spouse or domestic partner: " + P(s) + " may count as a domestic partner under the definition below. If so, they're first in line.");
+  else if (s.rel === "dating") steps.push("(b) Spouse or domestic partner: " + P(s) + " counts only if the definition below fits, for example shared finances or being on your health insurance.");
+  else steps.push("(b) Spouse or domestic partner: none.");
+  const has = { kid: s.kids === "adult", parent: s.parents === "both" || s.parents === "one", sibling: s.siblings === "yes" };
+  [["kid","(c) An adult son or daughter"],["parent","(d) A parent"],["sibling","(e) An adult brother or sister"]].forEach(([k, l]) => {
+    if (decided) return;
+    if (has[k]) { steps.push(l + ": yes" + (unsure ? ", so this class decides if " + P(s) + " doesn't qualify above." : ", so this class decides.")); decided = true; }
+    else steps.push(l + ": none.");
+  });
+  if (!decided) steps.push("(f) A close friend: someone who knows you well and signs a statement for your doctor." + (s.rel === "dating" ? " " + cap(P(s)) + " could qualify here." : ""));
+  const rules = [{ cite:"PHL § 2994-d(1)", url:LAW.phl2994d,
+    quote:"One person from the following list from the class highest in priority when persons in prior classes are not reasonably available, willing, and competent to act, shall be the surrogate for an adult patient who lacks decision-making capacity.",
+    list:["(a) A guardian authorized to decide about health care pursuant to article eighty-one of the mental hygiene law;","(b) The spouse, if not legally separated from the patient, or the domestic partner;","(c) A son or daughter eighteen years of age or older;","(d) A parent;","(e) A brother or sister eighteen years of age or older;","(f) A close friend."] }];
+  if (unsure) rules.push({ cite:"PHL § 2994-a(7), “domestic partner”", url:LAW.phl2994a,
+    lead:"Someone counts if you're registered as domestic partners, if one of you is covered on the other's work benefits or health insurance, or if the person:",
+    quote:"is dependent or mutually interdependent on the other person for support, as evidenced by the totality of the circumstances indicating a mutual intent to be domestic partners including but not limited to: common ownership or joint leasing of real or personal property; common householding, shared income or shared expenses; children in common; signs of intent to marry or become domestic partners under paragraph (a) or (b) of this subdivision; or the length of the personal relationship of the persons." });
+  return { used:[LBL.rel[s.rel], LBL.kids[s.kids], LBL.parents[s.parents], LBL.siblings[s.siblings], "No health care proxy yet"], steps, rules };
+}
 function buildDefaults(s){
   const cards = [];
   const d = intestacy(s);
   const unmarriedPartner = s.rel === "partner" || s.rel === "dating";
+  const famUsed = [LBL.rel[s.rel], LBL.kids[s.kids], LBL.parents[s.parents], LBL.siblings[s.siblings]];
   let note = "New York's default rules only follow family, in a fixed order.";
   if (s.heir === "partner" && unmarriedPartner) note = cap(P(s)) + " gets nothing. The default rules don't count unmarried partners, no matter how long you've been together.";
   else if (s.heir === "friend" || s.heir === "cause") note = "Friends and causes get nothing unless a will names them.";
   else if (s.heir === "split") note = "The law splits things its own way. It won't follow a split you choose.";
   if (s.kids === "minor") note += " A child under 18 can't take an inheritance directly. Anything over $10,000 usually goes to a court-appointed guardian of the property.";
-  cards.push({ title:"Who gets your stuff", you: heirLabel(s), def: d.text, status: heirStatus(s, d), law:"NY EPTL § 4-1.1", note });
+  const iw = intestacyWork(s);
+  if (s.kids === "minor") {
+    iw.steps.push("A child under 18 would inherit, so SCPA § 2220 applies: a parent can receive up to $10,000 for them, and more goes to a court-appointed guardian of the property.");
+    iw.rules.push({ cite:"SCPA § 2220", url:LAW.scpa2220, quote:"does not exceed in value $10,000, in which case the decree or order may order it to be paid or delivered to a parent" });
+  }
+  cards.push({ title:"Who gets your stuff", you: heirLabel(s), def: d.text, status: heirStatus(s, d), law:"NY EPTL § 4-1.1", note, work:{ used: famUsed, steps: iw.steps, rules: iw.rules } });
 
   const order = surrogate(s);
   const ms = medStatus(s, order);
   let mnote = "Without a health care proxy, hospitals, nursing homes and hospice follow a ranking set by law: spouse or domestic partner, adult child, parent, adult sibling, then a close friend.";
   if (s.rel === "partner") mnote = "The law defines “domestic partner” using things like a registered partnership or shared finances. If " + P(s) + " doesn't qualify, " + (order[1] ? order[1].l.toLowerCase() : "the next person on the list") + " decides. A proxy removes the doubt.";
   else if (s.med === "partner" && s.rel === "dating") mnote = "A partner you don't live with may not count as a “domestic partner” (the law looks at things like shared finances and how long you've been together). If not, they'd only count as a “close friend,” which comes last. A health care proxy puts them first.";
-  cards.push({ title:"Who talks to your doctors", you: medLabel(s), def: order[0].l + (order[0].sure ? "" : ". If not, " + (order[1] ? order[1].l.toLowerCase() : "the next person on the list")), status: ms, law:"NY Public Health Law § 2994-d", note: mnote });
+  cards.push({ title:"Who talks to your doctors", you: medLabel(s), def: order[0].l + (order[0].sure ? "" : ". If not, " + (order[1] ? order[1].l.toLowerCase() : "the next person on the list")), status: ms, law:"NY Public Health Law § 2994-d", note: mnote, work: medWork(s) });
 
-  if (s.money.some(m => m === "retirement" || m === "worklife" || m === "unsure")) {
-    cards.push({ title:"Your 401(k) and work life insurance", you: heirLabel(s), def: s.rel === "married" ? "Whoever is named on the beneficiary forms you filled out at work. Because you're married, federal law generally makes your spouse the 401(k) beneficiary unless they agree in writing to someone else." : "Whoever is named on the beneficiary forms you filled out at work. If no one is named, the plan's own rules decide.", status:"form", law: s.rel === "married" ? "Beneficiary forms + federal spousal rules" : "Beneficiary forms, not your will", note:"Your will generally can't override these forms. Many people never look at them again after their first week." });
+  const benefits = s.money.filter(m => m === "retirement" || m === "worklife" || m === "unsure");
+  if (benefits.length) {
+    const married = s.rel === "married";
+    const PHR = { retirement:"a 401(k), 403(b) or IRA", worklife:"life insurance through work", unsure:"work benefits you're not sure about" };
+    const bsteps = ["You said you have " + listJoin(benefits.map(m => PHR[m])) + ".", "These pay out to whoever is named on the account's beneficiary form. New York law says a will can't defeat that designation."];
+    bsteps.push(married ? "You're married, so federal rules make your spouse the default 401(k) beneficiary unless they waive it in writing." : "If no one is named, the plan's own rules decide who gets paid.");
+    const brules = [{ cite:"EPTL § 13-3.2(a)", url:LAW.eptl1332, quote:"shall not be impaired or defeated by any statute or rule of law governing the transfer of property by will", note:"The same goes for gifts and the default rules for people without a will." }];
+    if (married) brules.push({ cite:"ERISA § 205; IRC § 401(a)(11); 26 CFR 1.401(a)-20", url:LAW.erisa, note:"A married participant's spouse is the default beneficiary of most employer retirement plans unless the spouse consents in writing, notarized or witnessed by a plan representative." });
+    cards.push({ title:"Your 401(k) and work life insurance", you: heirLabel(s), def: married ? "Whoever is named on the beneficiary forms you filled out at work. Because you're married, federal law generally makes your spouse the 401(k) beneficiary unless they agree in writing to someone else." : "Whoever is named on the beneficiary forms you filled out at work. If no one is named, the plan's own rules decide.", status:"form", law: married ? "Beneficiary forms + federal spousal rules" : "Beneficiary forms, not your will", note:"Your will generally can't override these forms. Many people never look at them again after their first week.", work:{ used: benefits.map(m => LBL.money[m]).concat([LBL.rel[s.rel]]), steps: bsteps, rules: brules } });
   }
   if (s.digital.length) {
-    cards.push({ title:"Your photos, messages and accounts", you:"You haven't set this up yet", def:"Without your consent, the person handling your estate generally gets a list of your messages (who and when), not what they say. Other files can take paperwork or a court order, and each platform's rules decide the rest.", status:"hard", law:"NY EPTL Art. 13-A", note:"A platform's own legacy setting beats your will. A will can give consent where there's no setting.", plats: s.digital.map(k => PLATFORM[k]).filter(Boolean) });
+    cards.push({ title:"Your photos, messages and accounts", you:"You haven't set this up yet", def:"Without your consent, the person handling your estate generally gets a list of your messages (who and when), not what they say. Other files can take paperwork or a court order, and each platform's rules decide the rest.", status:"hard", law:"NY EPTL Art. 13-A", note:"A platform's own legacy setting beats your will. A will can give consent where there's no setting.", plats: s.digital.map(k => PLATFORM[k]).filter(Boolean),
+      work:{ used: s.digital.map(k => LBL.digital[k]),
+        steps:["You use " + listJoin(s.digital.map(k => LBL.digital[k])) + ".", "First question, § 13-A-2.2(a): did you give directions in a platform's own legacy tool? We assumed not yet.", "Second question, § 13-A-2.2(b): did a will or other record give directions? You don't have one yet.", "So the default in § 13-A-3.2 applies: the estate's representative can get a list of your messages and your other digital assets, but not what your messages say. They first have to send the platform a request, a death certificate and court papers."],
+        rules:[
+          { cite:"EPTL § 13-A-2.2(a)", url:LAW.eptl13a22, quote:"If the online tool allows the user to modify or delete a direction at all times, a direction regarding disclosure using an online tool overrides a contrary direction by the user in a will, trust, power of attorney, or other record." },
+          { cite:"EPTL § 13-A-2.2(b)", url:LAW.eptl13a22, quote:"If a user has not used an online tool to give direction under paragraph (a) or if the custodian has not provided an online tool, the user may allow or prohibit in a will, trust, power of attorney, or other record, disclosure to a fiduciary of some or all of the user's digital assets, including the content of electronic communications sent or received by the user." },
+          { cite:"EPTL § 13-A-3.2", url:LAW.eptl13a32, quote:"Unless the user prohibited disclosure of digital assets or the court directs otherwise, a custodian shall disclose to the executor, administrator or personal representative of the estate of a deceased user a catalogue of electronic communications sent or received by the user and digital assets, other than the content of electronic communications, of the user" }
+        ] } });
   }
   if (s.pets.length) {
     const pp = petPhrase(s);
-    cards.push({ title:"What happens to " + pp.name, you:"Not decided yet", def:"Legally, pets are property. " + cap(pp.name) + " would go with everything else to " + d.short + ", whether or not they want " + (pp.type === "pets" ? "pets" : "a " + pp.type) + ".", status:"chance", law:"Pets count as property", note:"A will can name a caretaker and leave money for care. New York also allows pet trusts (EPTL § 7-8.1)." });
+    cards.push({ title:"What happens to " + pp.name, you:"Not decided yet", def:"Legally, pets are property. " + cap(pp.name) + " would go with everything else to " + d.short + ", whether or not they want " + (pp.type === "pets" ? "pets" : "a " + pp.type) + ".", status:"chance", law:"Pets count as property", note:"A will can name a caretaker and leave money for care. New York also allows pet trusts (EPTL § 7-8.1).",
+      work:{ used: s.pets.map(k => LBL.pets[k]).concat(famUsed),
+        steps:["New York law treats " + pp.name + " as personal property.", "With no will, property follows the order in § 4-1.1, which here sends it to " + d.short + ".", "A will can name a caretaker instead, and § 7-8.1 lets you set up a trust that pays for a pet's care."],
+        rules:[OPENING_411, { cite:"EPTL § 7-8.1(a)", url:LAW.eptl781, quote:"A trust for the care of a designated domestic or pet animal is valid." }] } });
   }
   if (s.kids === "minor") {
-    cards.push({ title:"Who raises your kids", you:"Not decided yet", def:"If the other parent can't, a court picks a guardian.", status:"chance", law:"Named in a will", note:"Your will is the place to name who you'd want." });
+    cards.push({ title:"Who raises your kids", you:"Not decided yet", def:"If the other parent can't, a court picks a guardian.", status:"chance", law:"Named in a will", note:"Your will is the place to name who you'd want.",
+      work:{ used:["A child under 18", LBL.rel[s.rel]],
+        steps:["If the other parent is alive and able, they usually keep custody.", "If not, a court appoints a guardian.", "A parent's will can name that guardian (DRL § 81). The choice takes effect once the will is accepted by the court (SCPA § 1710)."],
+        rules:[{ cite:"Domestic Relations Law § 81", url:LAW.drl81, quote:"Such surviving parent may appoint a guardian or guardians of the person and of the property of the infant" }, { cite:"SCPA § 1710", url:LAW.scpa1710, note:"A guardian named in a will can't act until the will is proved in court." }] } });
   }
   const items = s.items.filter(Boolean);
   if (items.length) {
-    cards.push({ title:"Your special things", you:"Specific people, if you choose", def: cap(listJoin(items)) + (items.length === 1 ? " goes" : " go") + " into the general pot and " + (items.length === 1 ? "gets" : "get") + " divided by the same family rules.", status:"mismatch", law:"NY EPTL § 4-1.1", note:"Only a will can say who gets a specific thing." });
+    cards.push({ title:"Your special things", you:"Specific people, if you choose", def: cap(listJoin(items)) + (items.length === 1 ? " goes" : " go") + " into the general pot and " + (items.length === 1 ? "gets" : "get") + " divided by the same family rules.", status:"mismatch", law:"NY EPTL § 4-1.1", note:"Only a will can say who gets a specific thing.",
+      work:{ used: items, steps:["You listed " + listJoin(items) + ".", "Anything a will doesn't give away passes under § 4-1.1's family order.", "So each item becomes part of what " + d.short + " inherit, to split or sell."], rules:[OPENING_411] } });
   }
   if (s.money.indexOf("crypto") > -1) {
-    cards.push({ title:"Your crypto", you:"Someone you trust", def:"If no one can find your keys or recovery phrase, it may be lost for good. No court can reset it.", status:"risk", law:"Practical, not legal", note:"Never put a recovery phrase in your will. Once probated, a will is a public court record." });
+    cards.push({ title:"Your crypto", you:"Someone you trust", def:"If no one can find your keys or recovery phrase, it may be lost for good. No court can reset it.", status:"risk", law:"Practical, not legal", note:"Never put a recovery phrase in your will. Once probated, a will is a public court record.",
+      work:{ used:["Crypto"], steps:["Crypto is controlled by whoever holds the keys.", "If no one can find the keys or recovery phrase, a court order can't bring it back.", "Keep the phrase out of your will, because a probated will becomes a public record."],
+        rules:[{ cite:"NY Courts: probated wills are public", url:LAW.probate, quote:"Once the Will is admitted to probate or a small estate, it becomes a public document that anyone can see and read." }] } });
   }
   return cards;
 }
@@ -651,6 +778,27 @@ function buildDefaults(s){
 /* ---------- defaults view ---------- */
 function emptyState(where){
   return '<div class="empty"><p class="eyebrow">' + esc(where) + '</p><h2>Answer the questions first</h2><p class="lede">This page is built from your answers. It takes about two minutes, or you can load Maya\'s example to see how it works.</p><div class="row"><a class="btn btn-solid" href="#questions">Start the questions <span class="arrow" aria-hidden="true">→</span></a><button type="button" class="btn btn-line" data-demo>See Maya\'s example</button></div></div>';
+}
+function workHTML(c, i){
+  const w = c.work; if (!w) return "";
+  const st = STATUS[c.status];
+  const compared = ["match","partial","depends","mismatch"].indexOf(c.status) > -1;
+  const steps = w.steps.concat([compared ? "Compared with what you told us (" + c.you + "): " + st.l.toLowerCase() + "." : "Result: " + st.l.toLowerCase() + "."]);
+  return '<div class="work" id="work-' + i + '" hidden>' +
+    '<div class="work-sec"><span class="k">Your answers we used</span><div class="tags">' + w.used.filter(Boolean).map(t => '<span class="tag">' + esc(t) + '</span>').join("") + '</div></div>' +
+    '<div class="work-sec"><span class="k">How we applied it</span><ol class="steps">' + steps.map(x => '<li>' + esc(x) + '</li>').join("") + '</ol></div>' +
+    '<div class="work-sec"><span class="k">The law</span>' + w.rules.map(r =>
+      '<figure class="rule"><figcaption>' + (r.url ? '<a href="' + r.url + '" target="_blank" rel="noopener">' + esc(r.cite) + ' ↗</a>' : esc(r.cite)) + '</figcaption>' +
+      (r.lead ? '<p class="rule-note">' + esc(r.lead) + '</p>' : '') +
+      (r.quote ? '<blockquote>“' + esc(r.quote) + '”</blockquote>' : '') +
+      (r.list ? '<ul class="rule-list">' + r.list.map(x => '<li>' + esc(x) + '</li>').join("") + '</ul>' : '') +
+      (r.note ? '<p class="rule-note">' + esc(r.note) + '</p>' : '') + '</figure>').join("") +
+    '</div></div>';
+}
+function lawCount(cards){
+  const set = new Set();
+  cards.forEach(c => (c.work ? c.work.rules : []).forEach(r => set.add(r.cite.replace(/\s*\(.*$/, "").replace(/,.*$/, "").trim())));
+  return set.size;
 }
 function renderDefaults(){
   const root = $("#defaults-root");
@@ -661,15 +809,41 @@ function renderDefaults(){
   root.innerHTML =
     '<div class="summary"><div class="big" aria-hidden="true">' + cards.length + '</div><div><h2>' + esc(who) + ' you did nothing today, New York law and your apps would make ' + cards.length + ' decisions for you.</h2>' +
     '<p><span class="gap">' + (gaps === cards.length ? "All " + gaps : gaps + " of them") + '</span> don\'t match what you just told us, or are left to chance.</p></div></div>' +
-    '<div class="cards">' + cards.map(c => {
+    '<div class="method" aria-label="How we worked this out">' +
+      '<div class="m"><b>' + STEPS.length + '</b><span>steps of your answers</span></div>' +
+      '<div class="m"><b>' + lawCount(cards) + '</b><span>laws and rules applied</span></div>' +
+      '<div class="m"><b>' + cards.length + '</b><span>defaults found</span></div>' +
+      '<div class="m-cta"><p>Every card shows its work: the answers it used, each step we took, and the text of the law.</p><button type="button" class="btn btn-line btn-small" id="btn-allwork" aria-pressed="false">Show all work</button></div>' +
+    '</div>' +
+    '<div class="cards">' + cards.map((c, i) => {
       const st = STATUS[c.status];
       return '<article class="dcard ' + st.c + '"><div class="dcard-head"><h3>' + esc(c.title) + '</h3><span class="pill ' + st.c + '">' + st.l + '</span></div>' +
         '<div class="compare"><div><span class="k">You\'d pick</span><span class="v">' + esc(c.you) + '</span></div><div><span class="k">By default</span><span class="v">' + esc(c.def) + '</span></div></div>' +
         (c.plats ? '<ul class="plats">' + c.plats.map(p => '<li><b>' + esc(p.l) + ':</b> ' + esc(p.d) + '</li>').join("") + '</ul>' : '') +
-        '<p class="note">' + esc(c.note) + '</p><span class="law">' + esc(c.law) + '</span></article>';
+        '<p class="note">' + esc(c.note) + '</p>' +
+        '<button type="button" class="law-btn" aria-expanded="false" aria-controls="work-' + i + '"><span class="law-cite">' + esc(c.law) + '</span><span class="law-cta">See the law and our work</span></button>' +
+        workHTML(c, i) + '</article>';
     }).join("") + '</div>' +
     '<div class="next-row"><p>Good news: most of this takes minutes to fix.</p><a class="btn btn-solid" href="#plan">Show me my plan <span class="arrow" aria-hidden="true">→</span></a></div>';
 }
+function setWork(btn, open){
+  const panel = document.getElementById(btn.getAttribute("aria-controls"));
+  if (!panel) return;
+  panel.hidden = !open;
+  btn.setAttribute("aria-expanded", open ? "true" : "false");
+  btn.querySelector(".law-cta").textContent = open ? "Hide the work" : "See the law and our work";
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest(".law-btn");
+  if (b) { setWork(b, b.getAttribute("aria-expanded") !== "true"); return; }
+  const all = e.target.closest("#btn-allwork");
+  if (all) {
+    const open = all.getAttribute("aria-pressed") !== "true";
+    $$(".law-btn").forEach(x => setWork(x, open));
+    all.setAttribute("aria-pressed", open ? "true" : "false");
+    all.textContent = open ? "Hide all work" : "Show all work";
+  }
+});
 
 /* ---------- plan ---------- */
 function willReasons(s){
