@@ -335,9 +335,9 @@ details li{margin:4px 0}
     </div>
     <p class="sr-only" id="all-prompts"></p>
     <div class="how">
-      <div><span class="n">1</span><b>Answer 7 quick questions</b><p>About two minutes. Your answers stay in this browser.</p></div>
+      <div><span class="n">1</span><b>Answer 6 quick questions</b><p>About two minutes. Your answers stay in this browser.</p></div>
       <div><span class="n">2</span><b>See who decides by default</b><p>New York law, your work benefits forms and your apps already have answers. We show you what they are.</p></div>
-      <div><span class="n">3</span><b>Fix what matters</b><p>Start with three-minute wins, then a health care proxy and a simple will draft.</p></div>
+      <div><span class="n">3</span><b>Fix what matters</b><p>Start with three-minute wins, then a simple will draft.</p></div>
     </div>
   </section>
 
@@ -395,11 +395,11 @@ const listJoin = arr => arr.length <= 1 ? (arr[0] || "") : arr.length === 2 ? ar
 /* ---------- state ---------- */
 const STORE_KEY = "unless-you-do-v1";
 const blank = () => ({ name:"", rel:"", partner:"", kids:"", pets:[], petName:"", parents:"", siblings:"",
-  money:[], digital:[], heir:"", heirName:"", med:"", medName:"", items:["","",""], done:{}, will:{}, step:0,
+  money:[], digital:[], heir:"", heirName:"", items:["","",""], done:{}, will:{}, step:0,
   intake:{ a:{}, f:{}, step:0 } });
 const MAYA = { name:"Maya", rel:"partner", partner:"Jordan", kids:"none", pets:["cat"], petName:"Mochi",
   parents:"both", siblings:"yes", money:["retirement","worklife","cash"], digital:["apple","google","instagram","tiktok","gaming"],
-  heir:"partner", heirName:"", med:"partner", medName:"Jordan", items:["Grandma's ring","vinyl collection",""] };
+  heir:"partner", heirName:"", items:["Grandma's ring","vinyl collection",""] };
 
 function fixIntake(o){
   o.intake = Object.assign({ a:{}, f:{}, step:0 }, o.intake || {});
@@ -415,7 +415,7 @@ let S = load();
 
 const hasPartner = s => s.rel === "dating" || s.rel === "partner" || s.rel === "married";
 const P = s => s.partner || (s.rel === "married" ? "your spouse" : "your partner");
-const answered = s => !!(s.rel && s.kids && s.parents && s.siblings && s.heir && s.med);
+const answered = s => !!(s.rel && s.kids && s.parents && s.siblings && s.heir);
 
 /* ---------- landing rotor ---------- */
 const SVG = (inner) => '<svg viewBox="0 0 240 240" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">' + inner + '</svg>';
@@ -426,7 +426,6 @@ const ART = {
   phone: SVG('<rect x="74" y="28" width="94" height="184" rx="18" fill="currentColor" fill-opacity=".12"/><path d="M108 44h26"/><path d="M121 158c-30-20-36-46-20-56 10-6 20 2 20 9 0-7 10-15 20-9 16 10 10 36-20 56z" fill="currentColor" fill-opacity=".25"/>'),
   badge: SVG('<path d="M94 26l26 44 26-44"/><rect x="66" y="70" width="108" height="140" rx="14" fill="currentColor" fill-opacity=".12"/><circle cx="120" cy="118" r="20"/><path d="M90 172c4-20 56-20 60 0M96 192h48"/>'),
   controller: SVG('<path d="M66 92h108c28 0 42 58 28 82-10 18-30 12-42-8H80c-12 20-32 26-42 8-14-24 0-82 28-82z" fill="currentColor" fill-opacity=".12"/><path d="M74 122v30M59 137h30"/><circle cx="160" cy="128" r="7"/><circle cx="176" cy="146" r="7"/>'),
-  monitor: SVG('<rect x="30" y="50" width="180" height="120" rx="14" fill="currentColor" fill-opacity=".10"/><path d="M48 112h36l12-30 18 62 14-44 10 12h54M100 170v22M140 170v22M80 194h80"/>'),
   ring: SVG('<circle cx="120" cy="146" r="54" fill="currentColor" fill-opacity=".08"/><path d="M98 92l10-28h24l10 28z" fill="currentColor" fill-opacity=".2"/><path d="M108 64l12 28 12-28M182 52v24M170 64h24"/>'),
   key: SVG('<circle cx="80" cy="120" r="38" fill="currentColor" fill-opacity=".14"/><circle cx="80" cy="120" r="12"/><path d="M118 120h88M180 120v26M204 120v18"/>')
 };
@@ -437,7 +436,6 @@ const PROMPTS = [
   { t:"posts the update on your Instagram?", bg:"#ffd2de", fg:"#5e1530", art:"phone" },
   { t:"gets the life insurance from your job?", bg:"#c6eed9", fg:"#0f4430", art:"badge" },
   { t:"gets your World of Warcraft character?", bg:"#fff0a3", fg:"#4a3a00", art:"controller" },
-  { t:"talks to your doctors if you can't?", bg:"#c9edf0", fg:"#0f4248", art:"monitor" },
   { t:"gets your grandmother's ring?", bg:"#ffe2cf", fg:"#5a2a12", art:"ring" }
 ];
 const FINAL = { t:"decides all this?", bg:"#16182e", fg:"#ffffff", art:"key" };
@@ -503,22 +501,12 @@ function heirOptions(s){
   o.push({ v:"friend", l:"A friend" }, { v:"split", l:"Split between a few people" }, { v:"cause", l:"A cause I care about" });
   return o;
 }
-function medOptions(s){
-  const o = [];
-  if (hasPartner(s)) o.push({ v:"partner", l: s.partner || (s.rel === "married" ? "My spouse" : "My partner") });
-  if (s.kids === "adult") o.push({ v:"kid", l:"One of my adult kids" });
-  if (s.parents === "both" || s.parents === "one") o.push({ v:"parent", l:"A parent" });
-  if (s.siblings === "yes") o.push({ v:"sibling", l:"A brother or sister" });
-  o.push({ v:"friend", l:"A close friend" });
-  return o;
-}
 function sanitize(s){
   if (s.heir && !heirOptions(s).some(o => o.v === s.heir)) s.heir = "";
-  if (s.med && !medOptions(s).some(o => o.v === s.med)) s.med = "";
 }
 
 const STEPS = [
-  { title:"First, a little about you", lede:"Two minutes, seven steps. Nothing you type leaves this browser.",
+  { title:"First, a little about you", lede:"Two minutes, six steps. Nothing you type leaves this browser.",
     render: s => textField("q-name", "Your first name", s.name, "Maya", "(optional)") +
       group("Relationship", radios("rel", [ {v:"single",l:"Single"}, {v:"dating",l:"Dating, living apart"}, {v:"partner",l:"Living with a partner, not married"}, {v:"married",l:"Married"} ], s.rel)) +
       '<div id="partner-wrap"' + (hasPartner(s) ? "" : " hidden") + '>' + textField("q-partner", "Their first name", s.partner, "Jordan", "(optional)") + '</div>',
@@ -543,10 +531,7 @@ const STEPS = [
     valid: () => true },
   { title:"If something happened to you, who should get your stuff?", lede:"Pick the closest answer. You can fine-tune it in the will draft.",
     render: s => group("Your choice", radios("heir", heirOptions(s), s.heir)) + textField("q-heirName", "Who, specifically?", s.heirName, "e.g., my best friend Sam", "(optional)"),
-    valid: s => !!s.heir, need:"Pick one to continue." },
-  { title:"If you were in the hospital and couldn't speak, who should talk to your doctors?", lede:"This is the person you'd name in a health care proxy.",
-    render: s => group("Your choice", radios("med", medOptions(s), s.med)) + textField("q-medName", "Their name", s.medName, "e.g., Jordan", "(optional)"),
-    valid: s => !!s.med, need:"Pick one to continue." }
+    valid: s => !!s.heir, need:"Pick one to continue." }
 ];
 
 function readStep(){
@@ -554,10 +539,10 @@ function readStep(){
   const has = n => !!f.querySelector('input[name="' + n + '"]');
   const one = n => { const el = f.querySelector('input[name="' + n + '"]:checked'); return el ? el.value : ""; };
   const many = n => $$('input[name="' + n + '"]:checked', f).map(e => e.value);
-  ["rel","kids","parents","siblings","heir","med"].forEach(n => { if (has(n)) S[n] = one(n); });
+  ["rel","kids","parents","siblings","heir"].forEach(n => { if (has(n)) S[n] = one(n); });
   ["pets","money","digital"].forEach(n => { if (has(n)) S[n] = many(n); });
   const t = (id, key) => { const el = document.getElementById(id); if (el) S[key] = el.value.trim(); };
-  t("q-name","name"); t("q-partner","partner"); t("q-petName","petName"); t("q-heirName","heirName"); t("q-medName","medName");
+  t("q-name","name"); t("q-partner","partner"); t("q-petName","petName"); t("q-heirName","heirName");
   [0,1,2].forEach(i => { const el = document.getElementById("q-item" + (i+1)); if (el) S.items[i] = el.value.trim(); });
   // preserve user-edited will fields; initWill() syncs unedited defaults
   save();
@@ -646,34 +631,6 @@ function heirLabel(s){
     default:         return "Not answered";
   }
 }
-// Public Health Law § 2994-d: who decides if you have no health care proxy.
-function surrogate(s){
-  const order = [];
-  if (s.rel === "married") order.push({ c:"partner", l: cap(P(s)) + " (your spouse)", sure:true });
-  else if (s.rel === "partner") order.push({ c:"partner", l:"Possibly " + P(s) + ", if they count as your “domestic partner”", sure:false });
-  if (s.kids === "adult") order.push({ c:"kid", l:"One of your adult children", sure:true });
-  if (s.parents === "both" || s.parents === "one") order.push({ c:"parent", l: s.parents === "one" ? "Your parent" : "One of your parents", sure:true });
-  if (s.siblings === "yes") order.push({ c:"sibling", l:"An adult brother or sister", sure:true });
-  order.push({ c:"friend", l:"A close friend who knows you well", sure:true });
-  return order;
-}
-function medStatus(s, order){
-  const first = order[0];
-  if (first.c === s.med) return first.sure ? "match" : "depends";
-  if (!first.sure && order[1] && order[1].c === s.med) return "depends";
-  return "mismatch";
-}
-function medLabel(s){
-  const n = s.medName ? " (" + s.medName + ")" : "";
-  switch (s.med) {
-    case "partner": return cap(P(s));
-    case "kid": return "One of your adult kids" + n;
-    case "parent": return "A parent" + n;
-    case "sibling": return "A brother or sister" + n;
-    case "friend": return "A close friend" + n;
-    default: return "Not answered";
-  }
-}
 const PLATFORM = {
   apple:     { l:"iCloud", d:"Without a Legacy Contact, family usually needs a court order to get in." },
   google:    { l:"Google", d:"After a long stretch of inactivity Google may delete the account. Family can ask for data, but it isn't guaranteed." },
@@ -687,7 +644,6 @@ const PLATFORM = {
 const STATUS = {
   match:    { l:"Matches", c:"good" },
   partial:  { l:"Only partly", c:"warn" },
-  depends:  { l:"It depends", c:"warn" },
   form:     { l:"Set by a form", c:"warn" },
   chance:   { l:"Left to chance", c:"warn" },
   mismatch: { l:"Doesn't match", c:"bad" },
@@ -703,8 +659,6 @@ function petPhrase(s){
 /* ---------- show-the-work data: rule text, answers used, step-by-step ---------- */
 const LAW = {
   eptl411: "https://www.nysenate.gov/legislation/laws/EPT/4-1.1",
-  phl2994d: "https://www.nysenate.gov/legislation/laws/PBH/2994-D",
-  phl2994a: "https://www.nysenate.gov/legislation/laws/PBH/2994-A",
   eptl1332: "https://www.nysenate.gov/legislation/laws/EPT/13-3.2",
   erisa: "https://www.law.cornell.edu/cfr/text/26/1.401(a)-20",
   eptl13a22: "https://www.nysenate.gov/legislation/laws/EPT/13-A-2.2",
@@ -748,30 +702,6 @@ function intestacyWork(s){
   if (s.rel === "partner" || s.rel === "dating") steps.push("None of these paragraphs mentions an unmarried partner, so " + P(s) + " gets nothing.");
   return { steps, rules };
 }
-function medWork(s){
-  const steps = ["We assumed you haven't signed a health care proxy yet.", "Without one, the law picks one person from the highest class on its list that has someone available."];
-  steps.push("(a) A court-appointed guardian: you don't have one.");
-  let decided = false;
-  const unsure = s.rel === "partner" || s.rel === "dating";
-  if (s.rel === "married") { steps.push("(b) Spouse or domestic partner: your spouse is first in line."); decided = true; }
-  else if (s.rel === "partner") steps.push("(b) Spouse or domestic partner: " + P(s) + " may count as a domestic partner under the definition below. If so, they're first in line.");
-  else if (s.rel === "dating") steps.push("(b) Spouse or domestic partner: " + P(s) + " counts only if the definition below fits, for example shared finances or being on your health insurance.");
-  else steps.push("(b) Spouse or domestic partner: none.");
-  const has = { kid: s.kids === "adult", parent: s.parents === "both" || s.parents === "one", sibling: s.siblings === "yes" };
-  [["kid","(c) An adult son or daughter"],["parent","(d) A parent"],["sibling","(e) An adult brother or sister"]].forEach(([k, l]) => {
-    if (decided) return;
-    if (has[k]) { steps.push(l + ": yes" + (unsure ? ", so this class decides if " + P(s) + " doesn't qualify above." : ", so this class decides.")); decided = true; }
-    else steps.push(l + ": none.");
-  });
-  if (!decided) steps.push("(f) A close friend: someone who knows you well and signs a statement for your doctor." + (s.rel === "dating" ? " " + cap(P(s)) + " could qualify here." : ""));
-  const rules = [{ cite:"PHL § 2994-d(1)", url:LAW.phl2994d,
-    quote:"One person from the following list from the class highest in priority when persons in prior classes are not reasonably available, willing, and competent to act, shall be the surrogate for an adult patient who lacks decision-making capacity.",
-    list:["(a) A guardian authorized to decide about health care pursuant to article eighty-one of the mental hygiene law;","(b) The spouse, if not legally separated from the patient, or the domestic partner;","(c) A son or daughter eighteen years of age or older;","(d) A parent;","(e) A brother or sister eighteen years of age or older;","(f) A close friend."] }];
-  if (unsure) rules.push({ cite:"PHL § 2994-a(7), “domestic partner”", url:LAW.phl2994a,
-    lead:"Someone counts if you're registered as domestic partners, if one of you is covered on the other's work benefits or health insurance, or if the person:",
-    quote:"is dependent or mutually interdependent on the other person for support, as evidenced by the totality of the circumstances indicating a mutual intent to be domestic partners including but not limited to: common ownership or joint leasing of real or personal property; common householding, shared income or shared expenses; children in common; signs of intent to marry or become domestic partners under paragraph (a) or (b) of this subdivision; or the length of the personal relationship of the persons." });
-  return { used:[LBL.rel[s.rel], LBL.kids[s.kids], LBL.parents[s.parents], LBL.siblings[s.siblings], "No health care proxy yet"], steps, rules };
-}
 function buildDefaults(s){
   const cards = [];
   const d = intestacy(s);
@@ -789,12 +719,6 @@ function buildDefaults(s){
   }
   cards.push({ title:"Who gets your stuff", you: heirLabel(s), def: d.text, status: heirStatus(s, d), law:"NY EPTL § 4-1.1", note, work:{ used: famUsed, steps: iw.steps, rules: iw.rules } });
 
-  const order = surrogate(s);
-  const ms = medStatus(s, order);
-  let mnote = "Without a health care proxy, hospitals, nursing homes and hospice follow a ranking set by law: spouse or domestic partner, adult child, parent, adult sibling, then a close friend.";
-  if (s.rel === "partner") mnote = "The law defines “domestic partner” using things like a registered partnership or shared finances. If " + P(s) + " doesn't qualify, " + (order[1] ? order[1].l.toLowerCase() : "the next person on the list") + " decides. A proxy removes the doubt.";
-  else if (s.med === "partner" && s.rel === "dating") mnote = "A partner you don't live with may not count as a “domestic partner” (the law looks at things like shared finances and how long you've been together). If not, they'd only count as a “close friend,” which comes last. A health care proxy puts them first.";
-  cards.push({ title:"Who talks to your doctors", you: medLabel(s), def: order[0].l + (order[0].sure ? "" : ". If not, " + (order[1] ? order[1].l.toLowerCase() : "the next person on the list")), status: ms, law:"NY Public Health Law § 2994-d", note: mnote, work: medWork(s) });
 
   const benefits = s.money.filter(m => m === "retirement" || m === "worklife" || m === "unsure");
   if (benefits.length) {
@@ -849,7 +773,7 @@ function emptyState(where){
 function workHTML(c, i){
   const w = c.work; if (!w) return "";
   const st = STATUS[c.status];
-  const compared = ["match","partial","depends","mismatch"].indexOf(c.status) > -1;
+  const compared = ["match","partial","mismatch"].indexOf(c.status) > -1;
   const steps = w.steps.concat([compared ? "Compared with what you told us (" + c.you + "): " + st.l.toLowerCase() + "." : "Result: " + st.l.toLowerCase() + "."]);
   return '<div class="work" id="work-' + i + '" hidden>' +
     '<div class="work-sec"><span class="k">Your answers we used</span><div class="tags">' + w.used.filter(Boolean).map(t => '<span class="tag">' + esc(t) + '</span>').join("") + '</div></div>' +
@@ -873,9 +797,14 @@ function renderDefaults(){
   const cards = buildDefaults(S);
   const gaps = cards.filter(c => c.status !== "match").length;
   const who = S.name ? S.name + ", if" : "If";
+  const one = cards.length === 1;
+  const gapLine = gaps === 0 ? (one ? "It already matches what you just told us." : "They all match what you just told us.")
+    : one ? '<span class="gap">It doesn\'t match</span> what you just told us, or is left to chance.'
+    : gaps === 1 ? '<span class="gap">1 of them</span> doesn\'t match what you just told us, or is left to chance.'
+    : '<span class="gap">' + (gaps === cards.length ? "All " + gaps : gaps + " of them") + '</span> don\'t match what you just told us, or are left to chance.';
   root.innerHTML =
-    '<div class="summary"><div class="big" aria-hidden="true">' + cards.length + '</div><div><h2>' + esc(who) + ' you did nothing today, New York law and your apps would make ' + cards.length + ' decisions for you.</h2>' +
-    '<p><span class="gap">' + (gaps === cards.length ? "All " + gaps : gaps + " of them") + '</span> don\'t match what you just told us, or are left to chance.</p></div></div>' +
+    '<div class="summary"><div class="big" aria-hidden="true">' + cards.length + '</div><div><h2>' + esc(who) + ' you did nothing today, New York law and your apps would make ' + cards.length + (one ? ' decision' : ' decisions') + ' for you.</h2>' +
+    '<p>' + gapLine + '</p></div></div>' +
     '<div class="method" aria-label="How we worked this out">' +
       '<div class="m"><b>' + STEPS.length + '</b><span>steps of your answers</span></div>' +
       '<div class="m"><b>' + lawCount(cards) + '</b><span>laws and rules applied</span></div>' +
@@ -942,12 +871,9 @@ function buildPlan(s){
     steps:["Keep the list in your password manager or a sealed note, not in your will (a probated will is a public court record)","Mark each account: keep up, memorialize or delete", has("pwmgr") ? "Turn on your password manager's emergency access feature" : "Consider a password manager with an emergency access feature", s.money.indexOf("crypto") > -1 ? "Write down where your crypto keys are kept, somewhere secure your executor can find" : "Tell your executor where the list is"] });
   if (s.money.some(m => m === "retirement" || m === "worklife" || m === "unsure")) items.push({ id:"benef", mins:5, title:"Check your beneficiary forms at work", why:"Your 401(k) and work life insurance go to whoever is named on these forms. Your will can't override them.",
     steps:["Log in to your benefits portal or your 401(k) provider's site","Find “Beneficiaries” on each account","Name a primary and a backup (contingent) beneficiary"].concat(s.rel === "married" ? ["Because you're married, naming anyone but your spouse on an employer plan like a 401(k) (not an IRA) needs your spouse's written consent, notarized or signed in front of a plan representative"] : []).concat(["Update them after moving in with someone, marriage, a breakup or a new kid"]) });
-  items.push({ id:"proxy", mins:10, title:"Sign a New York health care proxy", why:"Picks who talks to your doctors if you can't" + (s.medName ? " (" + s.medName + ")" : "") + ". It's free, and you don't need a lawyer or a notary.",
-    steps:["Get the official New York form (linked below)","Name your agent and a backup","Sign in front of two adults. Neither can be your agent or backup agent","Give copies to your agent and your doctor"], link:{ href:"https://www.health.ny.gov/publications/1430.pdf", l:"Official NY form (PDF)" } });
   const reasons = willReasons(s);
   if (blockers(s).length) items.push({ id:"will", mins:30, title:"See a New York estates lawyer about your will", why:"A basic will isn't the right fit for what you told us in the will intake. A lawyer can handle what it can't.", cta:true });
   else items.push({ id:"will", mins:15, title:"Write a simple will", why: reasons.length ? "" : "Optional for now: New York's defaults already match what you told us. A will still lets you name your executor.", reasons, cta:true });
-  items.push({ id:"organ", mins:2, title:"Decide about organ donation", why:"You can join New York's Donate Life Registry online or when you get or renew your license. The health care proxy form also has a spot for your wishes." });
   return items;
 }
 function renderPlan(){
@@ -1079,7 +1005,7 @@ function stopHTML(bl){
       (k.cite ? '<span class="law">' + esc(k.cite) + '</span>' : '') + '<button type="button" class="linkish" data-fix="' + k.id + '">That\'s not right, change my answer</button></li>').join("") + '</ul>' +
     '<h3>What to do next</h3><ul><li>Look for a New York lawyer who handles wills and estates. Many county bar associations offer lawyer referrals.</li>' +
     '<li>Bring the list above to your first meeting.</li>' +
-    '<li>The rest of Unless You Do is still open. You can see what happens by default and work through your plan, including legacy settings and a health care proxy, which needs no lawyer.</li></ul>' +
+    '<li>The rest of Unless You Do is still open. You can see what happens by default and work through your plan, including legacy settings and beneficiary forms, which need no lawyer.</li></ul>' +
     '<div class="row"><a class="btn btn-solid" href="#plan">See my plan <span class="arrow" aria-hidden="true">→</span></a><a class="btn btn-line" href="#defaults">What happens by default</a></div></div>';
 }
 function renderIntake(){
@@ -1551,7 +1477,6 @@ function renderWhy(){
   if (S.money.some(m => m === "retirement" || m === "worklife" || m === "unsure") || S.intake.a.jointAccts === "yes")
     outside.push("Your 401(k), life insurance, and joint or named-beneficiary accounts go to whoever is on the account or form, not to whoever your will names.");
   if (S.digital.length) outside.push("A legacy setting you choose inside an app or platform beats what your will says.");
-  outside.push("Your will doesn't choose who speaks to your doctors if you can't. That takes a health care proxy.");
   outside.push("Life changes like marriage, divorce or a new child are a reason to review your will.");
   root.innerHTML =
     '<p class="eyebrow">Your will, explained</p><h2 style="font-size:clamp(30px,4vw,44px);margin:0">What each part of your will does, and why it\'s there</h2>' +
@@ -1629,7 +1554,7 @@ initIntake();
 route();
 
 // exposed for testing
-window.__uyd = { intestacy, surrogate, medStatus, heirStatus, buildDefaults, buildPlan, willParas, willText, blank, MAYA, KO, blockers, intakeCleared, demoIntake };
+window.__uyd = { intestacy, heirStatus, buildDefaults, buildPlan, willParas, willText, blank, MAYA, KO, blockers, intakeCleared, demoIntake };
 })();
 </script>
 </body>
