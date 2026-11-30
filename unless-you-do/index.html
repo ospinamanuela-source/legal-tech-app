@@ -955,9 +955,8 @@ function renderPlan(){
   if (!answered(S)) { root.innerHTML = emptyState("Your plan"); return; }
   const items = buildPlan(S);
   const done = items.filter(i => S.done[i.id]).length;
-  const total = items.reduce((a, i) => a + i.mins, 0);
   root.innerHTML =
-    '<div class="plan-top"><div><p class="eyebrow">Your plan</p><h2>' + items.length + ' steps, about ' + total + ' minutes total</h2><p class="lede">Quick wins first. Check things off as you go; your progress stays in this browser.</p></div>' +
+    '<div class="plan-top"><div><h2>Your plan</h2><p class="lede">Quick wins first. Check things off as you go; your progress stays in this browser.</p></div>' +
     '<div class="meter"><div class="label">' + done + ' of ' + items.length + ' done</div><div class="progress"><div class="progress-bar" style="width:' + Math.round(done / items.length * 100) + '%"></div></div></div></div>' +
     '<div class="plan-list">' + items.map(i =>
       '<article class="pitem' + (S.done[i.id] ? " is-done" : "") + '"><label class="tick" for="done-' + i.id + '"><input type="checkbox" id="done-' + i.id + '" data-done="' + i.id + '"' + (S.done[i.id] ? " checked" : "") + '><span></span><span class="sr-only">Mark “' + esc(i.title) + '” done</span></label>' +
