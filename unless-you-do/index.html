@@ -173,7 +173,7 @@ details li{margin:4px 0}
 .wform h3:first-child{margin-top:0}
 .wform .field{margin-top:12px}
 .check{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-weight:600}
-.check input{width:20px;height:20px;margin-top:3px;accent-color:var(--accent)}
+.check input{flex:none;width:20px;height:20px;margin-top:3px;accent-color:var(--accent)}
 .check small{display:block;font-weight:500;color:var(--muted)}
 .doc-wrap{position:sticky;top:76px}
 .doc-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
@@ -217,7 +217,7 @@ details li{margin:4px 0}
 .hint-note{font-size:14px;color:var(--muted);margin:10px 0 0;line-height:1.45}
 .warn-note{font-size:14px;line-height:1.45;margin:12px 0 0;padding:10px 12px;border-radius:10px;background:var(--warn-bg);color:#6b4500}
 
-/* Will intake */
+/* Lawyer card + reasons (used by the quick check on the will page) */
 .koq{margin-top:26px}
 .koq:first-of-type{margin-top:22px}
 .koq legend{font-size:18px;line-height:1.35}
@@ -256,6 +256,15 @@ details li{margin:4px 0}
 .doc .why-btn{font-family:var(--font-body);font-size:12.5px;letter-spacing:0;font-weight:600;margin-left:8px}
 @media print{.topbar,.foot,.jump,.next-row,.why-btn{display:none !important}}
 
+/* Demo note + quick check on the will page */
+.demo-note{background:#e8ebff;color:#1f2a8a;border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.45;margin:0 0 14px}
+.screen{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px 24px;margin-top:20px}
+.screen h3{font-size:22px;margin:0}
+.screen-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 28px;margin-top:4px}
+.screen .check{font-weight:500;font-size:15.5px;line-height:1.4;margin-top:9px}
+.screen-ok{margin:16px 0 0;font-weight:700;color:var(--good)}
+@media (max-width:860px){.screen-list{grid-template-columns:1fr}}
+
 /* Empty state + footer */
 .empty{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:30px}
 .empty h2{margin:0 0 6px;font-size:30px}
@@ -287,7 +296,7 @@ details li{margin:4px 0}
 .doc-bar .status.has-blanks{color:var(--warn)}
 @media print{
   body{background:#fff;color:#000}
-  .topbar,.foot,.wform,.doc-bar,.signing,.will-notice,#view-will .eyebrow,#view-will h2,#view-will > .wrap > .lede{display:none !important}
+  .topbar,.foot,.wform,.doc-bar,.signing,.will-notice,.screen,#view-will .eyebrow,#view-will h2,#view-will > .wrap > .lede{display:none !important}
   .view,.wrap,.will-grid,.doc-wrap{display:block !important;position:static !important;margin:0 !important;padding:0 !important;max-width:none !important}
   .doc{border:0 !important;box-shadow:none !important;padding:0 !important;font-size:12pt;line-height:1.55;color:#000}
 }
@@ -306,7 +315,6 @@ details li{margin:4px 0}
       <a href="#questions">Questions</a>
       <a href="#defaults">What happens now</a>
       <a href="#plan">Your plan</a>
-      <a href="#intake">Will intake</a>
       <a href="#will">Will draft</a>
       <a href="#why">Your will explained</a>
     </nav>
@@ -345,7 +353,8 @@ details li{margin:4px 0}
   <section class="view" id="view-questions" hidden aria-label="Questions">
     <div class="wrap narrow">
       <div class="progress" aria-hidden="true"><div class="progress-bar" id="q-progress"></div></div>
-      <p class="step-count" id="q-count">Step 1 of 7</p>
+      <p class="step-count" id="q-count">Step 1 of 6</p>
+      <p class="demo-note" id="q-demo" hidden></p>
       <form class="qcard" id="q-form" novalidate></form>
     </div>
   </section>
@@ -358,11 +367,6 @@ details li{margin:4px 0}
   <!-- PLAN -->
   <section class="view" id="view-plan" hidden aria-label="Your plan">
     <div class="wrap" id="plan-root"></div>
-  </section>
-
-  <!-- INTAKE -->
-  <section class="view" id="view-intake" hidden aria-label="Will intake">
-    <div class="wrap narrow" id="intake-root"></div>
   </section>
 
   <!-- WILL -->
@@ -396,18 +400,21 @@ const listJoin = arr => arr.length <= 1 ? (arr[0] || "") : arr.length === 2 ? ar
 const STORE_KEY = "unless-you-do-v1";
 const blank = () => ({ name:"", rel:"", partner:"", kids:"", pets:[], petName:"", parents:"", siblings:"",
   money:[], digital:[], heir:"", heirName:"", items:["","",""], done:{}, will:{}, step:0,
-  intake:{ a:{}, f:{}, step:0 } });
+  facts:{}, screen:{}, demo:false });
 const MAYA = { name:"Maya", rel:"partner", partner:"Jordan", kids:"none", pets:["cat"], petName:"Mochi",
   parents:"both", siblings:"yes", money:["retirement","worklife","cash"], digital:["apple","google","instagram","tiktok","gaming"],
   heir:"partner", heirName:"", items:["Grandma's ring","vinyl collection",""] };
 
-function fixIntake(o){
-  o.intake = Object.assign({ a:{}, f:{}, step:0 }, o.intake || {});
-  o.intake.a = o.intake.a || {}; o.intake.f = o.intake.f || {};
+// Will details (legal name, address, executor...) live in facts; the quick-check answers live in screen.
+function fixState(o){
+  if (!o.facts || typeof o.facts !== "object") o.facts = {};
+  if (!Object.keys(o.facts).length && o.intake && o.intake.f) o.facts = o.intake.f;   // carry over details saved by the old intake page
+  if (!o.screen || typeof o.screen !== "object") o.screen = {};
+  delete o.intake;
   return o;
 }
 function load(){
-  try { const raw = localStorage.getItem(STORE_KEY); if (raw) return fixIntake(Object.assign(blank(), JSON.parse(raw))); } catch (e) {}
+  try { const raw = localStorage.getItem(STORE_KEY); if (raw) return fixState(Object.assign(blank(), JSON.parse(raw))); } catch (e) {}
   return blank();
 }
 function save(){ try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) {} }
@@ -554,6 +561,9 @@ function renderStep(){
   const st = STEPS[k];
   $("#q-progress").style.width = Math.round(((k + 1) / STEPS.length) * 100) + "%";
   $("#q-count").textContent = "Step " + (k + 1) + " of " + STEPS.length + (st.optional ? " · Optional" : "");
+  const dn = $("#q-demo");
+  dn.hidden = !S.demo;
+  if (S.demo) dn.innerHTML = "<b>Maya's example.</b> Her answers are filled in. Click <b>Next</b> to step through them, or change anything to see how the results change.";
   const last = k === STEPS.length - 1;
   $("#q-form").innerHTML =
     '<h2 id="q-title" tabindex="-1">' + esc(st.title) + '</h2><p class="lede">' + esc(st.lede) + '</p>' + st.render(S) +
@@ -872,7 +882,7 @@ function buildPlan(s){
   if (s.money.some(m => m === "retirement" || m === "worklife" || m === "unsure")) items.push({ id:"benef", mins:5, title:"Check your beneficiary forms at work", why:"Your 401(k) and work life insurance go to whoever is named on these forms. Your will can't override them.",
     steps:["Log in to your benefits portal or your 401(k) provider's site","Find “Beneficiaries” on each account","Name a primary and a backup (contingent) beneficiary"].concat(s.rel === "married" ? ["Because you're married, naming anyone but your spouse on an employer plan like a 401(k) (not an IRA) needs your spouse's written consent, notarized or signed in front of a plan representative"] : []).concat(["Update them after moving in with someone, marriage, a breakup or a new kid"]) });
   const reasons = willReasons(s);
-  if (blockers(s).length) items.push({ id:"will", mins:30, title:"See a New York estates lawyer about your will", why:"A basic will isn't the right fit for what you told us in the will intake. A lawyer can handle what it can't.", cta:true });
+  if (blockers(s).length) items.push({ id:"will", mins:30, title:"See a New York estates lawyer about your will", why:"A basic will isn't the right fit for what you checked on the will page. A lawyer can handle what it can't.", cta:true });
   else items.push({ id:"will", mins:15, title:"Write a simple will", why: reasons.length ? "" : "Optional for now: New York's defaults already match what you told us. A will still lets you name your executor.", reasons, cta:true });
   return items;
 }
@@ -889,194 +899,73 @@ function renderPlan(){
       '<div><h3>' + esc(i.title) + '</h3>' + (i.why ? '<p>' + esc(i.why) + '</p>' : '') +
       (i.reasons && i.reasons.length ? '<ul class="why">' + i.reasons.map(r => '<li>' + esc(r) + '</li>').join("") + '</ul>' : '') +
       (i.steps ? '<details><summary>How to do it</summary><ol>' + i.steps.map(x => '<li>' + esc(x) + '</li>').join("") + '</ol></details>' : '') +
-      (i.link || i.cta ? '<div class="actions">' + (i.link ? '<a class="btn btn-line btn-small" href="' + i.link.href + '" target="_blank" rel="noopener">' + esc(i.link.l) + ' ↗</a>' : '') + (i.cta ? (blockers(S).length ? '<a class="btn btn-line btn-small" href="#intake">Why a lawyer fits better →</a>' : intakeCleared(S) ? '<a class="btn btn-solid btn-small" href="#will">Draft my will →</a>' : '<a class="btn btn-solid btn-small" href="#intake">Check if a simple will fits →</a>') : '') + '</div>' : '') +
+      (i.link || i.cta ? '<div class="actions">' + (i.link ? '<a class="btn btn-line btn-small" href="' + i.link.href + '" target="_blank" rel="noopener">' + esc(i.link.l) + ' ↗</a>' : '') + (i.cta ? (blockers(S).length ? '<a class="btn btn-line btn-small" href="#will">Why a lawyer fits better →</a>' : '<a class="btn btn-solid btn-small" href="#will">Draft my will →</a>') : '') + '</div>' : '') +
       '</div><span class="mins">' + i.mins + ' min</span></article>'
     ).join("") + '</div>';
 }
 
-/* ---------- will intake: knockout screening + facts ---------- */
-// Knockout questions screen out estates the basic will isn't built for. Answering `stop` blocks the will draft.
-// A question with `warn` instead of `stop` never blocks; it only adds a notice on the review step.
+/* ---------- quick check: is a simple will right for you? ---------- */
+// Shown at the top of the will draft. Checking any item hides the template and points the person to a lawyer.
 // Prototype cutoffs (ESTATE_LIMIT, MINOR_LIMIT) are product choices, not statutory numbers. An attorney should confirm them.
 const ESTATE_LIMIT = "$1 million";
 const MINOR_LIMIT = "$50,000";
-const YN = [ { v:"yes", l:"Yes" }, { v:"no", l:"No" } ];
 const KO = [
-  { id:"age18", step:0, q:"Are you 18 or older?", stop:"no", show:() => true,
+  { id:"age18", label:"I'm under 18", show:() => true,
     why:"A will signed by someone under 18 isn't valid in New York." },
-  { id:"nyHome", step:0, q:"Is New York your permanent home?", hint:"Where you live and plan to stay.", stop:"no", show:() => true,
+  { id:"nyHome", label:"New York isn't my permanent home", show:() => true,
     why:"This will is written for people who live in New York. If your home is in another state, that state's rules apply." },
-  { id:"capacity", step:0, q:"Has a court appointed a guardian for you, or has anyone questioned whether you can make your own legal decisions?", stop:"yes", show:() => true,
+  { id:"capacity", label:"A court has appointed a guardian for me, or someone has questioned whether I can make my own legal decisions", show:() => true,
     why:"A court first checks that you understood what you were signing. If that could be in doubt, a lawyer should be part of the signing." },
-  { id:"spouseLittle", step:1, q:"Are you planning to leave your spouse little or nothing?", stop:"yes", show: s => s.rel === "married",
+  { id:"spouseLittle", label:"I want to leave my spouse little or nothing", show: s => s.rel === "married",
     why:"In New York a surviving spouse can ask a court for a share of your estate even if your will says otherwise. Planning around that takes a lawyer.", cite:"NY EPTL § 5-1.1-A" },
-  { id:"blended", step:1, q:"Is your family blended, for example stepchildren, or children with more than one partner?", stop:"yes", show:() => true,
+  { id:"blended", label:"My family is blended, for example stepchildren, or children with more than one partner", show:() => true,
     why:"Blended families raise questions about who counts as family and are more likely to end in disputes. A basic will doesn't cover them." },
-  { id:"leaveOut", step:1, q:"Do you want to leave any child out, or leave one child less than the others?", stop:"yes", show: s => s.kids !== "none",
+  { id:"leaveOut", label:"I want to leave a child out, or leave one child less than the others", show: s => s.kids !== "none",
     why:"Leaving a child out is a common reason for will contests. A lawyer can help you do it in a way that holds up." },
-  { id:"deceasedChild", step:1, q:"Has a child of yours died, leaving children of their own?", stop:"yes", show:() => true,
+  { id:"deceasedChild", label:"A child of mine has died, leaving children of their own", show:() => true,
     why:"Leaving out a grandchild by mistake can lead to a will contest, and the basic will isn't built to handle that situation." },
-  { id:"disability", step:1, q:"Will anyone you want to leave something to have a disability, or get benefits like Medicaid or SSI?", stop:"yes", show:() => true,
+  { id:"disability", label:"Someone I want to leave something to has a disability, or gets benefits like Medicaid or SSI", show:() => true,
     why:"A gift handed over outright can cost that person their benefits. A lawyer can set up the gift so they keep them." },
-  { id:"minorBig", step:1, q:"Could anyone under 21 inherit a large amount, more than " + MINOR_LIMIT + " in total?", stop:"yes", show:() => true,
+  { id:"minorBig", label:"Someone under 21 could inherit more than " + MINOR_LIMIT + " from me", show:() => true,
     why:"The basic will handles smaller gifts to young people through a custodian account. Larger amounts need a more careful setup." },
-  { id:"business", step:2, q:"Do you own, or co-own, a business?", stop:"yes", show:() => true,
+  { id:"business", label:"I own, or co-own, a business", show:() => true,
     why:"Business interests come with their own rules, like partners, operating agreements and who runs it next. A basic will doesn't cover them." },
-  { id:"outOfState", step:2, q:"Do you own real estate outside New York?", stop:"yes", show:() => true,
+  { id:"outOfState", label:"I own real estate outside New York", show:() => true,
     why:"Property in another state is generally handled under that state's laws and may need its own court process." },
-  { id:"bigEstate", step:2, q:"Do you expect your estate to be worth more than " + ESTATE_LIMIT + "?", hint:"Add up your home, savings, investments, retirement accounts and life insurance.", stop:"yes", show:() => true,
+  { id:"bigEstate", label:"My estate could be worth more than " + ESTATE_LIMIT + ", counting my home, savings, investments, retirement accounts and life insurance", show:() => true,
     why:"Larger estates can owe estate tax and call for planning beyond a basic will." },
-  { id:"trust", step:2, q:"Do you want to set conditions on a gift, or hold money in a trust for someone?", hint:"A custodian account for someone under 21 doesn't count here.", stop:"yes", show:() => true,
-    why:"Conditions and trusts need custom drafting. The basic will doesn't include them." },
-  { id:"jointAccts", step:2, q:"Is most of what you own in joint accounts, or in accounts that name a beneficiary?", hint:"For example a joint bank account, a 401(k) or life insurance.", warn:"yes", show:() => true }
+  { id:"trust", label:"I want to set conditions on a gift, or hold money in a trust for someone", show:() => true,
+    why:"Conditions and trusts need custom drafting. The basic will doesn't include them." }
 ];
-const INTAKE_STEPS = [
-  { title:"First, is a simple will right for you?", lede:"A few yes-or-no questions. If your situation needs a lawyer, we'll tell you now, before you spend time on a draft.", ko:0 },
-  { title:"Your family", lede:"Some family situations are better handled by a lawyer. Your answers help us check.", ko:1 },
-  { title:"Your property and wishes", lede:"The last check before we ask for the details.", ko:2 },
-  { title:"Details that go in your will", lede:"Your legal name and address, and the family members a will names.", facts:true },
-  { title:"The people you're trusting", lede:"The people who carry out your wishes. You can fix names later in the draft.", facts:true },
-  { title:"Here's what we have", lede:"A simple will looks like a fit for what you told us. Check the details, then we'll build your draft.", review:true }
-];
-const I_REVIEW = INTAKE_STEPS.length - 1;
-
-const koShown = (s, step) => KO.filter(k => (step == null || k.step === step) && k.show(s));
-const blockers = s => koShown(s).filter(k => k.stop && s.intake.a[k.id] === k.stop);
-const koStepDone = (s, step) => koShown(s, step).every(k => !!s.intake.a[k.id]);
-// effective value of a fact; the spouse's name is prefilled from the questions
-const fv = (s, key) => { const f = s.intake.f; if (f[key] != null) return String(f[key]); return key === "spouseName" ? (s.partner || "") : ""; };
+const koShown = s => KO.filter(k => k.show(s));
+const blockers = s => koShown(s).filter(k => !!(s.screen && s.screen[k.id]));
+// effective value of a will detail; the spouse's name is prefilled from the questions
+const fv = (s, key) => { const f = s.facts || {}; if (f[key] != null) return String(f[key]); return key === "spouseName" ? (s.partner || "") : ""; };
 const hasF = (s, key) => !!fv(s, key).trim();
-function stepValid(s, i){
-  if (i <= 2) return koStepDone(s, i);
-  if (i === 3) return hasF(s, "fullName") && hasF(s, "street") && hasF(s, "city") && hasF(s, "county") && (s.rel !== "married" || hasF(s, "spouseName")) && (s.kids === "none" || hasF(s, "children"));
-  if (i === 4) return hasF(s, "exec") && !!s.intake.f.execNY && (s.kids !== "minor" || hasF(s, "guardian")) && !!s.intake.f.minorBenef && (s.intake.f.minorBenef !== "yes" || hasF(s, "custodian"));
-  return true;
-}
-// true only when the person is in New York, answered every screening question without hitting a stop, and filled in the facts
-function intakeCleared(s){
-  return answered(s) && blockers(s).length === 0 && [0,1,2,3,4].every(i => stepValid(s, i));
-}
-function demoIntake(){
-  const a = {};
-  KO.forEach(k => { a[k.id] = k.stop === "no" ? "yes" : "no"; });
-  return { a, step: I_REVIEW, f:{ fullName:"Maya Chen", street:"100 Example Street", city:"New York", county:"New York", exec:"Jordan Lee", execNY:"yes", exec2:"Priya Chen", minorBenef:"no" } };
-}
+const DEMO_FACTS = { fullName:"Maya Chen", street:"100 Example Street", city:"New York", county:"New York", exec:"Jordan Lee", execNY:"yes", exec2:"Priya Chen", minorBenef:"no" };
 
-function ftext(key, label, ph, hint){ return textField("f-" + key, label, fv(S, key), ph, hint); }
-function koStepHTML(i){
-  return koShown(S, i).map(k =>
-    '<fieldset class="koq"><legend>' + esc(k.q) + '</legend>' + (k.hint ? '<p class="hint-line">' + esc(k.hint) + '</p>' : '') +
-    radios("ko-" + k.id, YN, S.intake.a[k.id]) + '</fieldset>').join("");
+function screenHTML(s){
+  const bl = blockers(s);
+  return '<section class="screen" aria-labelledby="screen-title"><h3 id="screen-title">First, is a simple will right for you?</h3>' +
+    '<p class="lede" style="font-size:15px">Check anything that applies to you. If something does, a New York estates lawyer is a better fit than a template.</p>' +
+    '<div class="screen-list">' + koShown(s).map(k =>
+      '<label class="check" for="ko-' + k.id + '"><input type="checkbox" id="ko-' + k.id + '" data-ko="' + k.id + '"' + (s.screen[k.id] ? " checked" : "") + '><span>' + esc(k.label) + '</span></label>').join("") + '</div>' +
+    (bl.length ? '' : '<p class="screen-ok">None of these apply? A simple will fits. Your draft is below.</p>') + '</section>';
 }
-function factsStepHTML(i){
-  const f = S.intake.f;
-  if (i === 3) {
-    return ftext("fullName", "Your full legal name", "Maya Chen") +
-      ftext("street", "Street address", "100 Example Street") +
-      ftext("city", "City or town", "New York") +
-      ftext("county", "County", "Tompkins") +
-      (S.rel === "married" ? ftext("spouseName", "Your spouse's full legal name", "Jordan Lee") : "") +
-      (S.kids !== "none" ? '<div class="field"><label for="f-children">Your children, one per line <span class="hint">name and date of birth. Include adopted children.</span></label><textarea id="f-children" placeholder="Alex Chen, 04/12/2015">' + esc(fv(S, "children")) + '</textarea></div>' : "");
-  }
-  return group("Who should carry out your will?", '<p class="hint-line">Your executor pays final bills, closes accounts and hands things out.</p>') +
-    ftext("exec", "Executor", "Jordan Lee") +
-    group("Does your executor live in New York?", radios("f-execNY", YN, f.execNY)) +
-    '<p class="notice" id="f-ny-note" hidden>An executor who lives outside New York can face extra requirements in court. You can keep going, and we\'ll flag it for a lawyer to confirm.</p>' +
-    ftext("exec2", "Backup executor", "Priya Chen", "(optional)") +
-    (S.kids === "minor" ? '<h3 class="review-h">A guardian for your kids</h3><p class="hint-line">You\'re only nominating someone. A court decides what\'s best for the child, and a surviving parent generally comes first.</p>' +
-      ftext("guardian", "Guardian if the other parent can't", "Full name") + ftext("guardian2", "Backup guardian", "Full name", "(optional)") : "") +
-    group("Will anyone under 21 inherit from you?", radios("f-minorBenef", YN, f.minorBenef)) +
-    '<div id="f-cust-wrap" hidden><p class="hint-line">A custodian manages the money until the young person turns 21.</p>' +
-      ftext("custodian", "Custodian", "Full name") + ftext("custodian2", "Backup custodian", "Full name", "(optional)") + '</div>';
-}
-function reviewHTML(){
-  const f = S.intake.f, a = S.intake.a;
-  const notes = [];
-  if (f.execNY === "no") notes.push("Your executor lives outside New York, which can add requirements in court. Ask a lawyer to confirm.");
-  if (a.jointAccts === "yes") notes.push("Your will doesn't control joint accounts or accounts with a named beneficiary. Those go to whoever is on the account or form.");
-  notes.push("If you marry, divorce, or have a child after you sign, come back and review your will.");
-  return factsDL(S) + '<h3 class="review-h">Things to know</h3><ul>' + notes.map(n => '<li>' + esc(n) + '</li>').join("") + '</ul>';
-}
-function stopHTML(bl){
-  return '<div class="stop"><p class="eyebrow">Will intake</p><h2 id="i-stop-title" tabindex="-1">A basic will probably isn\'t the right fit for you</h2>' +
-    '<p class="lede">That doesn\'t mean anything is wrong. Your situation deserves a New York estates lawyer, who can protect the people you care about in ways a template can\'t. We\'re stopping here so you don\'t sign something that wouldn\'t hold up.</p>' +
-    '<h3>What you told us</h3><ul class="reasons">' + bl.map(k =>
-      '<li><span class="ans">You answered “' + cap(S.intake.a[k.id]) + '”</span><b>' + esc(k.q) + '</b><p>' + esc(k.why) + '</p>' +
-      (k.cite ? '<span class="law">' + esc(k.cite) + '</span>' : '') + '<button type="button" class="linkish" data-fix="' + k.id + '">That\'s not right, change my answer</button></li>').join("") + '</ul>' +
+function lawyerHTML(bl){
+  return '<div class="stop" style="margin-top:20px"><h2 id="lawyer-title" tabindex="-1">A basic will probably isn\'t the right fit for you</h2>' +
+    '<p class="lede">That doesn\'t mean anything is wrong. Your situation deserves a New York estates lawyer, who can protect the people you care about in ways a template can\'t. We\'re not showing a draft so you don\'t sign something that wouldn\'t hold up.</p>' +
+    '<h3>What you checked</h3><ul class="reasons">' + bl.map(k =>
+      '<li><b>' + esc(k.label) + '</b><p>' + esc(k.why) + '</p>' + (k.cite ? '<span class="law">' + esc(k.cite) + '</span>' : '') + '</li>').join("") + '</ul>' +
+    '<p class="hint-note">Checked something by mistake? Uncheck it above and your draft comes back.</p>' +
     '<h3>What to do next</h3><ul><li>Look for a New York lawyer who handles wills and estates. Many county bar associations offer lawyer referrals.</li>' +
     '<li>Bring the list above to your first meeting.</li>' +
     '<li>The rest of Unless You Do is still open. You can see what happens by default and work through your plan, including legacy settings and beneficiary forms, which need no lawyer.</li></ul>' +
     '<div class="row"><a class="btn btn-solid" href="#plan">See my plan <span class="arrow" aria-hidden="true">→</span></a><a class="btn btn-line" href="#defaults">What happens by default</a></div></div>';
 }
-function renderIntake(){
-  const root = $("#intake-root");
-  if (!answered(S)) { root.innerHTML = emptyState("Will intake"); return; }
-  const bl = blockers(S);
-  if (bl.length) { root.innerHTML = stopHTML(bl); return; }
-  let k = Math.min(Math.max(S.intake.step || 0, 0), I_REVIEW);
-  for (let j = 0; j < k; j++) if (!stepValid(S, j)) { k = j; break; }   // can't skip ahead of unanswered steps
-  S.intake.step = k;
-  const st = INTAKE_STEPS[k];
-  const body = st.review ? reviewHTML() : st.facts ? factsStepHTML(k) : koStepHTML(st.ko);
-  root.innerHTML =
-    '<div class="progress" aria-hidden="true"><div class="progress-bar" style="width:' + Math.round((k + 1) / INTAKE_STEPS.length * 100) + '%"></div></div>' +
-    '<p class="step-count">Will intake · Step ' + (k + 1) + ' of ' + INTAKE_STEPS.length + '</p>' +
-    '<form class="qcard" id="i-form" novalidate><h2 id="i-title" tabindex="-1">' + esc(st.title) + '</h2><p class="lede">' + esc(st.lede) + '</p>' + body +
-    '<div class="qnav"><button type="button" class="btn btn-line" id="i-back">← Back</button><span class="need" id="i-need"></span>' +
-    (st.review ? '<a class="btn btn-solid" id="i-go" href="#will">Create my will draft <span class="arrow" aria-hidden="true">→</span></a>'
-               : '<button type="submit" class="btn btn-solid" id="i-next">Next <span class="arrow" aria-hidden="true">→</span></button>') + '</div></form>';
-  syncIntake();
-}
-function syncIntake(){
-  const k = S.intake.step, ok = stepValid(S, k);
-  const next = document.getElementById("i-next");
-  if (next) next.disabled = !ok;
-  const need = document.getElementById("i-need");
-  if (need) need.textContent = ok ? "" : INTAKE_STEPS[k].facts ? "Fill in the required fields to continue." : "Answer each question to continue.";
-  const cw = document.getElementById("f-cust-wrap"); if (cw) cw.hidden = S.intake.f.minorBenef !== "yes";
-  const nn = document.getElementById("f-ny-note"); if (nn) nn.hidden = S.intake.f.execNY !== "no";
-}
-function readIntake(){
-  const form = document.getElementById("i-form");
-  if (!form) return;
-  $$('input[type="radio"]:checked', form).forEach(el => {
-    if (el.name.indexOf("ko-") === 0) S.intake.a[el.name.slice(3)] = el.value;
-    else if (el.name.indexOf("f-") === 0) S.intake.f[el.name.slice(2)] = el.value;
-  });
-  $$('input[type="text"], textarea', form).forEach(el => { if (el.id.indexOf("f-") === 0) S.intake.f[el.id.slice(2)] = el.value.trim(); });
-  save();
-}
-function initIntake(){
-  const root = $("#intake-root");
-  root.addEventListener("change", e => {
-    if (!e.target.closest("#i-form")) return;
-    readIntake();
-    if (blockers(S).length) { renderIntake(); const t = document.getElementById("i-stop-title"); if (t) t.focus(); window.scrollTo(0, 0); return; }
-    syncIntake();
-  });
-  root.addEventListener("input", e => { if (e.target.closest("#i-form")) { readIntake(); syncIntake(); } });
-  root.addEventListener("submit", e => {
-    e.preventDefault();
-    readIntake();
-    const k = S.intake.step;
-    if (!stepValid(S, k) || k >= I_REVIEW) return;
-    S.intake.step++; save(); renderIntake(); $("#i-title").focus(); window.scrollTo(0, 0);
-  });
-  root.addEventListener("click", e => {
-    if (e.target.closest("#i-back")) {
-      if (S.intake.step > 0) { S.intake.step--; save(); renderIntake(); window.scrollTo(0, 0); } else location.hash = "#plan";
-      return;
-    }
-    const fix = e.target.closest("[data-fix]");
-    if (fix) {
-      const k = KO.filter(x => x.id === fix.getAttribute("data-fix"))[0];
-      if (k) { delete S.intake.a[k.id]; S.intake.step = k.step; save(); renderIntake(); const t = document.getElementById("i-title"); if (t) t.focus(); window.scrollTo(0, 0); }
-    }
-  });
-}
 
-/* ---------- will template (follows the "New York Basic Will" draft, driven by the intake) ---------- */
-// Facts (name, address, family, executor, guardian, custodian) come from the intake and live in S.intake.f.
+/* ---------- will template (follows the "New York Basic Will" draft) ---------- */
+// Will details (name, address, family, executor, guardian, custodian) are typed on the will page and live in S.facts.
 // Choices that only matter here (backup beneficiary, gifts, pets, digital accounts, affidavit) live in S.will.
 // The pets and digital-assets articles are not in the Basic Will draft. They are carried over from v1 of this app and still need attorney review.
 const B = "\u0000"; // marks a blank
@@ -1126,7 +1015,7 @@ function articlePlan(s){
   if (s.pets.length) p.push("pets");
   if (s.digital.length) p.push("digital");
   p.push("residuary");
-  if (s.intake.f.minorBenef === "yes") p.push("minors");
+  if (s.facts.minorBenef === "yes") p.push("minors");
   p.push("executor");
   if (s.kids === "minor") p.push("guardian");
   p.push("survivorship", "general");
@@ -1247,24 +1136,8 @@ function willText(paras){
 function blanksLeft(paras){ return paras.reduce((a, x) => a + ((x.p || x.title || x.line || "").split(B).length - 1), 0); }
 function wfield(id, label, val, ph, hint){ return textField(id, label, val, ph, hint); }
 
-function factsDL(s){
-  const f = s.intake.f, kids = childLines(s);
-  const row = (k, val) => '<div><dt>' + esc(k) + '</dt><dd>' + esc(val) + '</dd></div>';
-  const bk = key => hasF(s, key) ? "\nBackup: " + fv(s, key) : "";
-  return '<dl class="sumlist">' +
-    row("Name", fv(s, "fullName")) +
-    row("Home", fv(s, "street") + ", " + fv(s, "city") + ", " + fv(s, "county") + " County, NY") +
-    row("Marital status", isMarried(s) ? "Married to " + fv(s, "spouseName") : "Not married") +
-    row("Children", kids.length ? kids.join("\n") : "None") +
-    row("Executor", fv(s, "exec") + (f.execNY === "no" ? " (lives outside New York)" : "") + bk("exec2")) +
-    (s.kids === "minor" ? row("Guardian", fv(s, "guardian") + bk("guardian2")) : "") +
-    (f.minorBenef === "yes" ? row("Custodian for under 21", fv(s, "custodian") + bk("custodian2")) : "") +
-    '</dl>';
-}
 function willNotices(s){
-  const n = [], f = s.intake.f, a = s.intake.a, vr = residVariant(s);
-  if (f.execNY === "no") n.push("Your executor lives outside New York, which can add court requirements. A lawyer should confirm.");
-  if (a.jointAccts === "yes") n.push("Most of what you own passes outside your will, through joint accounts and named beneficiaries. This will doesn't control those.");
+  const n = [], vr = residVariant(s);
   if (s.heir) {
     const said = "Earlier you picked “" + heirLabel(s) + "” to get your things. ";
     if (vr === "A" && s.heir !== "partner") n.push(said + "With a spouse, this basic will leaves everything else to your spouse first. If you want a different split, that's a question for a lawyer.");
@@ -1280,12 +1153,21 @@ function renderWill(){
   const pp = s.pets.length ? petPhrase(s) : null;
   const items = s.items.map((it, i) => ({ it, i })).filter(x => x.it);
   const notices = willNotices(s);
+  const bl = blockers(s), f = s.facts;
   root.innerHTML =
     '<p class="eyebrow">Will draft</p><h2 style="font-size:clamp(30px,4vw,44px);margin:0">A simple New York will, in plain words</h2>' +
-    '<p class="lede">Your intake answers are already in the draft. Fill in the last few choices on the left and watch it update. It isn\'t a will until you sign it the New York way (steps below).</p>' +
+    '<p class="lede">Your answers to the questions are already in the draft. Fill in the rest on the left and watch it update. It isn\'t a will until you sign it the New York way (steps below).</p>' +
     '<div class="will-notice" role="note"><strong>Self-help template, not legal advice.</strong> This draft is built for simple New York estates. Do not rely on it alone if you own a business, have complex assets, need a trust for minor children, or want to disinherit a spouse. Have a New York lawyer review it before you sign.</div>' +
+    screenHTML(s) +
+    (bl.length ? lawyerHTML(bl) :
     '<div class="will-grid"><form class="wform" id="w-form" novalidate>' +
-      '<h3>From your intake</h3>' + factsDL(s) + '<p class="lede" style="font-size:15px;margin-top:10px"><button type="button" class="linkish" data-edit-intake>Change these in the intake</button></p>' +
+      '<h3>About you</h3>' +
+      wfield("wf-fullName", "Your full legal name", fv(s, "fullName"), "Maya Chen") +
+      wfield("wf-street", "Street address", fv(s, "street"), "100 Example Street") +
+      wfield("wf-city", "City or town", fv(s, "city"), "New York") +
+      wfield("wf-county", "County", fv(s, "county"), "Tompkins") +
+      (isMarried(s) ? wfield("wf-spouseName", "Your spouse's full legal name", fv(s, "spouseName"), "Jordan Lee") : "") +
+      (s.kids !== "none" ? '<div class="field"><label for="wf-children">Your children, one per line <span class="hint">name and date of birth. Include adopted children.</span></label><textarea id="wf-children" placeholder="Alex Chen, 04/12/2015">' + esc(fv(s, "children")) + '</textarea></div>' : "") +
       notices.map(t => '<p class="notice">' + esc(t) + '</p>').join("") +
       (vr === "C"
         ? '<h3>Who gets everything</h3><p class="lede" style="font-size:15px">With no spouse or children, you choose who receives your belongings and everything else.</p>' +
@@ -1298,6 +1180,15 @@ function renderWill(){
       (pp ? '<h3>Pets</h3>' + wfield("w-petWho", "Who takes " + esc(s.petName || ("your " + pp.type)) + "?", w.petWho, "Full name") + wfield("w-petMoney", "Money for their care", w.petMoney, "$2,000", "(optional)") : "") +
       (s.digital.length ? '<h3>Digital accounts</h3><label class="check" for="w-consent"><input type="checkbox" id="w-consent"' + (w.consent ? " checked" : "") + '><span>Let my executor see what my messages and emails say<small>Without this, New York law generally gives them only a list of who you messaged and when. Stored photos and files are covered separately.</small></span></label>' +
         '<div class="field"><label for="w-wishes">Wishes for specific accounts <span class="hint">(optional)</span></label><textarea id="w-wishes" placeholder="e.g., Memorialize my Instagram. Delete my TikTok. Give my photos to Jordan.">' + esc(w.wishes) + '</textarea></div>' : "") +
+      '<h3>Gifts to young people</h3><label class="check" for="wf-minor"><input type="checkbox" id="wf-minor"' + (f.minorBenef === "yes" ? " checked" : "") + '><span>Someone under 21 might inherit from me<small>A custodian you name manages it until they turn 21.</small></span></label>' +
+      '<div id="wf-cust-wrap"' + (f.minorBenef === "yes" ? "" : " hidden") + '>' + wfield("wf-custodian", "Custodian", fv(s, "custodian"), "Full name") + wfield("wf-custodian2", "Backup custodian", fv(s, "custodian2"), "Full name", "(optional)") + '</div>' +
+      '<h3>Your executor</h3><p class="lede" style="font-size:15px">The person who pays final bills, closes accounts and hands things out.</p>' +
+      wfield("wf-exec", "Executor", fv(s, "exec"), "Jordan Lee") +
+      wfield("wf-exec2", "Backup executor", fv(s, "exec2"), "Priya Chen", "(optional)") +
+      '<label class="check" for="wf-execOut"><input type="checkbox" id="wf-execOut"' + (f.execNY === "no" ? " checked" : "") + '><span>My executor lives outside New York</span></label>' +
+      '<p class="notice" id="wf-ny-note"' + (f.execNY === "no" ? "" : " hidden") + '>An executor who lives outside New York can face extra requirements in court. Ask a lawyer to confirm.</p>' +
+      (s.kids === "minor" ? '<h3>A guardian for your kids</h3><p class="lede" style="font-size:15px">You\'re nominating someone. A court decides what\'s best for the child, and a surviving parent generally comes first.</p>' +
+        wfield("wf-guardian", "Guardian if the other parent can't", fv(s, "guardian"), "Full name") + wfield("wf-guardian2", "Backup guardian", fv(s, "guardian2"), "Full name", "(optional)") : "") +
       '<h3>Self-proving affidavit</h3><label class="check" for="w-affidavit"><input type="checkbox" id="w-affidavit"' + (w.affidavit ? " checked" : "") + '><span>Add a witness affidavit page<small>Optional. Your two witnesses sign it in front of a notary, so no one has to track them down later. You\'ll need a notary who gets nothing under your will.</small></span></label>' +
     '</form><div class="doc-wrap"><div class="doc-bar"><span class="status" id="w-status"></span><div class="doc-actions"><button type="button" class="btn btn-line btn-small" id="w-print">Print draft</button><button type="button" class="btn btn-solid btn-small" id="w-copy">Copy draft text</button></div></div>' +
       '<div class="doc" id="w-doc" tabindex="0" aria-label="Will draft preview"></div>' +
@@ -1311,7 +1202,8 @@ function renderWill(){
         '<li>Smart extra: have your witnesses sign a self-proving affidavit in front of a notary, so no one has to track them down later. <span class="cite">SCPA § 1406</span></li>' +
         '<li>Keep the original somewhere safe and tell your executor where it is.</li>' +
       '</ol></div>' +
-      '<div class="next-row"><p>Want to know what each part of your will does?</p><a class="btn btn-solid" href="#why">Explain my will <span class="arrow" aria-hidden="true">→</span></a></div></div></div>';
+      '<div class="next-row"><p>Want to know what each part of your will does?</p><a class="btn btn-solid" href="#why">Explain my will <span class="arrow" aria-hidden="true">→</span></a></div></div></div>');
+  if (bl.length) return;
   const form = $("#w-form");
   const sync = (e) => {
     const g = id => { const el = document.getElementById(id); return el ? el.value : undefined; };
@@ -1325,6 +1217,13 @@ function renderWill(){
     });
     w.gifts = w.gifts || [];
     items.forEach(x => { const val = g("w-gift-" + x.i); if (val !== undefined) w.gifts[x.i] = val.trim(); });
+    ["fullName","street","city","county","spouseName","children","exec","exec2","guardian","guardian2","custodian","custodian2"].forEach(k => {
+      const val = g("wf-" + k); if (val !== undefined) S.facts[k] = val.trim();
+    });
+    const eo = document.getElementById("wf-execOut");
+    if (eo) { S.facts.execNY = eo.checked ? "no" : "yes"; const nn = document.getElementById("wf-ny-note"); if (nn) nn.hidden = !eo.checked; }
+    const mn = document.getElementById("wf-minor");
+    if (mn) { S.facts.minorBenef = mn.checked ? "yes" : "no"; const cw = document.getElementById("wf-cust-wrap"); if (cw) cw.hidden = !mn.checked; }
     const c = document.getElementById("w-consent"); if (c) w.consent = c.checked;
     const af = document.getElementById("w-affidavit"); if (af) w.affidavit = af.checked;
     save(); paintWill();
@@ -1367,6 +1266,13 @@ function paintWill(){
   st.textContent = left ? left + " blank" + (left === 1 ? "" : "s") + " left — fill all blanks before printing or signing." : "All blanks filled. Next: sign it the New York way.";
 }
 
+document.addEventListener("change", e => {
+  const ko = e.target && e.target.getAttribute && e.target.getAttribute("data-ko");
+  if (!ko) return;
+  S.screen[ko] = e.target.checked; save(); renderWill();
+  const el = document.getElementById("ko-" + ko); if (el) el.focus();
+});
+
 /* ---------- your will, explained (capstone) ---------- */
 // Plain-English notes for each article. Written for the person signing, not for the drafter, so no drafter notes or unconfirmed cites.
 const WHY_TITLE = { opening:"The opening", family:"Your family", debts:"Paying your bills", tangible:"Your belongings", gifts:"Specific gifts", pets:"Your pets",
@@ -1375,22 +1281,24 @@ const WHY_TITLE = { opening:"The opening", family:"Your family", debts:"Paying y
 const WHY = {
   opening: s => ({
     say: "Names you, says where you live, and declares the document to be your will. It also cancels any older wills.",
-    yours: fv(s, "fullName") + ", " + fv(s, "street") + ", " + fv(s, "city") + ", " + fv(s, "county") + " County, New York.",
+    yours: (hasF(s, "fullName") && hasF(s, "street") && hasF(s, "city") && hasF(s, "county"))
+      ? fv(s, "fullName") + ", " + fv(s, "street") + ", " + fv(s, "city") + ", " + fv(s, "county") + " County, New York."
+      : "Not filled in yet. Add your legal name and address on the will draft.",
     why: "Your address and county show that New York is your home. That decides which court handles your will and whose law applies. Cancelling old wills keeps an older version from competing with this one.",
     know: "The cancellation only works if this will is signed the New York way, so don't skip the signing steps." }),
   family: s => {
     const kids = childLines(s);
     return {
       say: (isMarried(s) ? "Says you're married to " + who(fv(s, "spouseName"), "your spouse") + ". " : "Says you're not married. ") +
-        (s.kids !== "none" ? "Lists your " + (kids.length === 1 ? "child" : kids.length + " children") + " by name and date of birth, and covers any child you have or adopt later." : "Says you have no children."),
-      yours: (isMarried(s) ? "Spouse: " + who(fv(s, "spouseName"), "not filled in") + ". " : "") + (kids.length ? "Children: " + kids.join("; ") + "." : "No children."),
+        (s.kids !== "none" ? "Lists your " + (kids.length === 1 ? "child" : kids.length ? kids.length + " children" : "children") + " by name and date of birth, and covers any child you have or adopt later." : "Says you have no children."),
+      yours: (isMarried(s) ? "Spouse: " + who(fv(s, "spouseName"), "not filled in") + ". " : "") + (kids.length ? "Children: " + kids.join("; ") + "." : s.kids !== "none" ? "Children: not filled in." : "No children."),
       why: "Naming your closest family shows you knew exactly who they are. A child left out by mistake is a common reason for fights in court. It also tells the court who your family is when the will is opened. Covering children born or adopted later means a new baby doesn't force you to rewrite your will.",
       know: "If you marry, divorce, or have a child after you sign, come back and review your will." };
   },
   debts: s => ({
     say: "Your final bills, funeral and burial costs, and the costs of settling your estate get paid out of “everything else” (" + artLabel(s, "residuary") + ") first. Any estate taxes follow New York law.",
     why: "If a will doesn't say where the bills come from, they can be charged against the gifts you chose, which shrinks them. Paying them from the leftover pile protects those gifts.",
-    know: "The tax wording is simple on purpose: it points to New York law. That's one reason the intake sends larger estates to a lawyer." }),
+    know: "The tax wording is simple on purpose: it points to New York law. That's one reason the quick check sends larger estates to a lawyer." }),
   tangible: s => {
     const mk = isMarried(s), kd = s.kids !== "none";
     const order = [mk ? "your spouse" : "", kd ? "your children" : "", who(s.will.alt, "your backup person")].filter(Boolean);
@@ -1431,12 +1339,12 @@ const WHY = {
     say: "If someone under 21 is supposed to receive property, your executor hands it to a custodian to manage until that person turns 21.",
     yours: "Custodian: " + who(fv(s, "custodian"), "not filled in") + (hasF(s, "custodian2") ? ", backup " + fv(s, "custodian2") : "") + ".",
     why: "A young person generally can't own property outright, and a court-run guardianship of money is slower and costs more. A custodian account under New York's Uniform Transfers to Minors Act is a simple, low-cost fix, and 21 is the standard age.",
-    know: "Large gifts to young people are one reason the intake sends people to a lawyer. This article is for smaller amounts." }),
+    know: "Large gifts to young people are one reason the quick check sends people to a lawyer. This article is for smaller amounts." }),
   executor: s => ({
     say: "Names the person who carries out your will, plus a backup. They don't have to post a bond, and they can sell property, pay debts and settle claims without asking a judge each time.",
     yours: who(fv(s, "exec"), "not filled in") + (hasF(s, "exec2") ? ", backup " + fv(s, "exec2") : ", no backup yet") + ".",
     why: "The executor is the person the court appoints to carry out your will. A named backup avoids a court-chosen stranger if your first pick dies or says no. Skipping the bond saves money, since a court may otherwise require one. The powers let routine steps, like selling a car, happen without court approval.",
-    know: (s.intake.f.execNY === "no" ? "Your executor lives outside New York, which can add requirements in court. A lawyer should confirm. " : "") + "Ask your executor before you name them, and tell them where the signed will is kept." }),
+    know: (s.facts.execNY === "no" ? "Your executor lives outside New York, which can add requirements in court. A lawyer should confirm. " : "") + "Ask your executor before you name them, and tell them where the signed will is kept." }),
   guardian: s => ({
     say: "Names who you'd want to raise your children if neither parent is alive and able to.",
     yours: who(fv(s, "guardian"), "not filled in") + (hasF(s, "guardian2") ? ", backup " + fv(s, "guardian2") : "") + ".",
@@ -1472,9 +1380,8 @@ function renderWhy(){
   if (!answered(S)) { root.innerHTML = emptyState("Your will, explained"); return; }
   initWill(S);
   const cards = whyCards(S);
-  const f = S.intake.f;
   const outside = [];
-  if (S.money.some(m => m === "retirement" || m === "worklife" || m === "unsure") || S.intake.a.jointAccts === "yes")
+  if (S.money.some(m => m === "retirement" || m === "worklife" || m === "unsure"))
     outside.push("Your 401(k), life insurance, and joint or named-beneficiary accounts go to whoever is on the account or form, not to whoever your will names.");
   if (S.digital.length) outside.push("A legacy setting you choose inside an app or platform beats what your will says.");
   outside.push("Life changes like marriage, divorce or a new child are a reason to review your will.");
@@ -1501,7 +1408,6 @@ document.addEventListener("click", e => {
   if (wb) { whyFocus = wb.getAttribute("data-why"); location.hash = "#why"; return; }
   const jb = e.target.closest("[data-jump]");
   if (jb) { const el = document.getElementById("why-" + jb.getAttribute("data-jump")); if (el) { el.scrollIntoView(); el.setAttribute("tabindex", "-1"); el.focus({ preventScroll: true }); } return; }
-  if (e.target.closest("[data-edit-intake]")) { S.intake.step = 3; save(); location.hash = "#intake"; }
 });
 
 /* ---------- plan checkbox, demo, reset, router ---------- */
@@ -1509,16 +1415,20 @@ document.addEventListener("change", e => {
   const id = e.target && e.target.getAttribute && e.target.getAttribute("data-done");
   if (id) { S.done[id] = e.target.checked; save(); renderPlan(); const el = document.getElementById("done-" + id); if (el) el.focus(); }
 });
+// Maya's example opens the questions with her answers filled in, so people see what she told us before the results.
 function loadDemo(){
-  S = Object.assign(blank(), JSON.parse(JSON.stringify(MAYA)));
-  S.step = STEPS.length - 1;
-  S.intake = demoIntake();
+  S = fixState(Object.assign(blank(), JSON.parse(JSON.stringify(MAYA))));
+  S.facts = Object.assign({}, DEMO_FACTS);
+  S.step = 0; S.demo = true;
   save();
-  if (location.hash === "#defaults") route(); else location.hash = "#defaults";
+  if (location.hash === "#questions") route(); else location.hash = "#questions";
 }
 document.addEventListener("click", e => {
   if (e.target.closest("#btn-demo") || e.target.closest("[data-demo]")) loadDemo();
-  if (e.target.closest("#btn-decide") && !answered(S)) { S.step = 0; save(); }
+  if (e.target.closest("#btn-decide")) {
+    if (S.demo) { S = blank(); save(); }          // "You decide" starts fresh, not inside Maya's example
+    else if (!answered(S)) { S.step = 0; save(); }
+  }
 });
 let resetArmed = false;
 $("#btn-reset").addEventListener("click", () => {
@@ -1529,19 +1439,19 @@ $("#btn-reset").addEventListener("click", () => {
   if (location.hash === "#start" || !location.hash) route(); else location.hash = "#start";
 });
 
-const VIEWS = ["start","questions","defaults","plan","intake","will","why"];
+const VIEWS = ["start","questions","defaults","plan","will","why"];
 function route(){
   let view = (location.hash || "#start").slice(1);
+  if (view === "intake") { location.hash = "#will"; return; }   // the old will intake page now lives on the will page
   if (VIEWS.indexOf(view) < 0) view = "start";
-  // The will draft is locked until the intake is cleared (no knockout answers, all details filled in).
-  if ((view === "will" || view === "why") && answered(S) && !intakeCleared(S)) { location.hash = "#intake"; return; }
+  // No draft to explain when the quick check points to a lawyer.
+  if (view === "why" && answered(S) && blockers(S).length) { location.hash = "#will"; return; }
   VIEWS.forEach(x => { document.getElementById("view-" + x).hidden = x !== view; });
   $$(".nav a").forEach(a => a.setAttribute("aria-current", a.getAttribute("href") === "#" + view ? "page" : "false"));
   if (view === "start") schedule(); else clearTimeout(rotor.timer);
   if (view === "questions") renderStep();
   if (view === "defaults") renderDefaults();
   if (view === "plan") renderPlan();
-  if (view === "intake") renderIntake();
   if (view === "will") renderWill();
   if (view === "why") renderWhy();
   window.scrollTo(0, 0);
@@ -1550,11 +1460,10 @@ window.addEventListener("hashchange", route);
 
 initRotor();
 initQuestions();
-initIntake();
 route();
 
 // exposed for testing
-window.__uyd = { intestacy, heirStatus, buildDefaults, buildPlan, willParas, willText, blank, MAYA, KO, blockers, intakeCleared, demoIntake };
+window.__uyd = { intestacy, heirStatus, buildDefaults, buildPlan, willParas, willText, blank, MAYA, KO, blockers, DEMO_FACTS };
 })();
 </script>
 </body>
